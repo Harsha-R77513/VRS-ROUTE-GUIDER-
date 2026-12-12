@@ -28,9 +28,8 @@ href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
 }
 
 body {
-    overflow: hidden;
     font-family: Arial, sans-serif;
-    background: #101820;
+    overflow: hidden;
 }
 
 #map {
@@ -43,11 +42,11 @@ body {
     top: 15px;
     left: 15px;
     z-index: 10;
-    background: rgba(15,25,35,0.94);
+    background: rgba(15,25,35,0.95);
     color: white;
     padding: 16px;
     border-radius: 13px;
-    backdrop-filter: blur(12px);
+    min-width: 220px;
 }
 
 .header h2 {
@@ -56,12 +55,56 @@ body {
 
 .header p {
     font-size: 12px;
-    margin-top: 7px;
-    color: #b9cbd9;
+    margin-top: 8px;
+    color: #c5d2df;
 }
 
 #status {
     color: #75e6a5;
+}
+
+.bus-controls {
+    position: absolute;
+    bottom: 25px;
+    left: 15px;
+    z-index: 20;
+    display: flex;
+    gap: 10px;
+}
+
+.bus-controls button {
+    padding: 13px 17px;
+    border: none;
+    border-radius: 9px;
+    color: white;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+#showBtn {
+    background: #16834b;
+}
+
+#deleteBtn {
+    background: #c03939;
+}
+
+.bus-controls button:active {
+    transform: scale(0.96);
+}
+
+@media(max-width: 500px) {
+    .bus-controls {
+        bottom: 20px;
+        left: 10px;
+        right: 10px;
+    }
+
+    .bus-controls button {
+        flex: 1;
+        padding: 13px 8px;
+    }
 }
 </style>
 </head>
@@ -71,8 +114,20 @@ body {
 <div class="header">
     <h2>🚌 Bengaluru 3D Map</h2>
     <p>BMTC Bus Tracking</p>
-    <p id="status">Loading 3D buses...</p>
-    <p>Demo buses • Not live GPS</p>
+    <p id="status">Loading 3D bus...</p>
+    <p>Demo buses - Not live GPS</p>
+</div>
+
+<div class="bus-controls">
+
+    <button id="showBtn" onclick="showBuses()">
+        🚌 Show Buses
+    </button>
+
+    <button id="deleteBtn" onclick="deleteBuses()">
+        🗑 Delete Buses
+    </button>
+
 </div>
 
 <div id="map"></div>
@@ -95,7 +150,7 @@ const status = document.getElementById('status');
 
 
 // =====================================
-// 2. MAP
+// 2. MAP INITIALIZATION
 // =====================================
 
 const map = new maplibregl.Map({
@@ -136,7 +191,7 @@ map.addControl(
 
 
 // =====================================
-// 3. DEMO BUS LOCATIONS
+// 3. DEMO BUS POSITIONS
 // =====================================
 
 const demoBuses = [
@@ -169,12 +224,14 @@ const demoBuses = [
 // 4. THREE.JS VARIABLES
 // =====================================
 
-let scene;
-let camera;
-let renderer;
+let scene = null;
+let camera = null;
+let renderer = null;
 
 let busTemplate = null;
 let busLayerAdded = false;
+
+let busesVisible = true;
 
 const busGroups = [];
 
@@ -193,14 +250,12 @@ loader.load(
 
         busTemplate = gltf.scene;
 
-        // Set model size
-
-        const initialBox = new THREE.Box3()
+        const box = new THREE.Box3()
             .setFromObject(busTemplate);
 
         const size = new THREE.Vector3();
 
-        initialBox.getSize(size);
+        box.getSize(size);
 
         const largest = Math.max(
             size.x,
@@ -213,33 +268,30 @@ loader.load(
             return;
         }
 
-        // Approximately 12 metres long/wide/high
-        // depending on model proportions
+        // Normalize model size
 
         busTemplate.scale.setScalar(12 / largest);
 
-        // Convert Y-up GLB to Z-up map coordinates
+        // Convert model orientation
 
         busTemplate.rotation.x = Math.PI / 2;
 
-        // Center model horizontally and place it on ground
-
-        const box = new THREE.Box3()
+        const newBox = new THREE.Box3()
             .setFromObject(busTemplate);
 
         const center = new THREE.Vector3();
 
-        box.getCenter(center);
+        newBox.getCenter(center);
 
         busTemplate.position.x -= center.x;
         busTemplate.position.y -= center.y;
-        busTemplate.position.z -= box.min.z;
+        busTemplate.position.z -= newBox.min.z;
 
         busTemplate.updateMatrixWorld(true);
 
-        status.textContent = 'GLB loaded ✓';
+        status.textContent = '3D bus model loaded ✓';
 
-        tryCreateLayer();
+        tryCreateBusLayer();
 
     },
 
@@ -247,7 +299,7 @@ loader.load(
 
     function(error) {
 
-        console.error('GLB ERROR:', error);
+        console.error(error);
 
         status.textContent = 'GLB loading failed';
 
@@ -261,8 +313,6 @@ loader.load(
 // =====================================
 
 map.on('load', function() {
-
-    // 3D buildings
 
     try {
 
@@ -326,26 +376,24 @@ map.on('load', function() {
 
     }
 
-    tryCreateLayer();
+    tryCreateBusLayer();
 
 });
 
 
 // =====================================
-// 7. CREATE CUSTOM 3D LAYER
+// 7. CREATE 3D BUS LAYER
 // =====================================
 
-function tryCreateLayer() {
+function tryCreateBusLayer() {
 
     if (!map.loaded() || !busTemplate || busLayerAdded) {
         return;
     }
 
-    busLayerAdded = true;
-
     const busLayer = {
 
-        id: 'bmtc-demo-3d',
+        id: 'bmtc-demo-buses',
 
         type: 'custom',
 
@@ -388,9 +436,7 @@ function tryCreateLayer() {
             createDemoBuses();
 
             status.textContent =
-                '3D buses displayed: ' + demoBuses.length;
-
-            map.triggerRepaint();
+                '3 demo buses displayed ✓';
 
         },
 
@@ -400,12 +446,9 @@ function tryCreateLayer() {
                 return;
             }
 
-            // MapLibre projection matrix
-
-            const matrix =
-                args.defaultProjectionData.mainMatrix;
-
-            camera.projectionMatrix.fromArray(matrix);
+            camera.projectionMatrix.fromArray(
+                args.defaultProjectionData.mainMatrix
+            );
 
             camera.projectionMatrixInverse
                 .copy(camera.projectionMatrix)
@@ -421,14 +464,20 @@ function tryCreateLayer() {
 
     map.addLayer(busLayer);
 
+    busLayerAdded = true;
+
 }
 
 
 // =====================================
-// 8. CREATE 3D BUSES
+// 8. CREATE DEMO BUSES
 // =====================================
 
 function createDemoBuses() {
+
+    if (!scene || !busTemplate) return;
+
+    if (busGroups.length > 0) return;
 
     demoBuses.forEach(function(data) {
 
@@ -437,8 +486,6 @@ function createDemoBuses() {
         const model = busTemplate.clone(true);
 
         busGroup.add(model);
-
-        // Convert longitude and latitude to map coordinates
 
         const position =
             maplibregl.MercatorCoordinate.fromLngLat(
@@ -449,24 +496,20 @@ function createDemoBuses() {
         const meterScale =
             position.meterInMercatorCoordinateUnits();
 
-        // Position bus
-
         busGroup.position.set(
             position.x,
             position.y,
             position.z
         );
 
-        // Scale bus to real-world dimensions
-
         busGroup.scale.setScalar(meterScale);
-
-        // Approximate heading
 
         busGroup.rotation.z =
             THREE.MathUtils.degToRad(
                 -90 - data.bearing
             );
+
+        busGroup.visible = busesVisible;
 
         scene.add(busGroup);
 
@@ -474,11 +517,77 @@ function createDemoBuses() {
 
     });
 
+    map.triggerRepaint();
+
 }
 
 
 // =====================================
-// 9. ERROR HANDLING
+// 9. SHOW BUSES BUTTON
+// =====================================
+
+window.showBuses = function() {
+
+    if (!scene || !busTemplate) {
+
+        status.textContent = 'Please wait for GLB loading...';
+
+        return;
+
+    }
+
+    busesVisible = true;
+
+    if (busGroups.length === 0) {
+        createDemoBuses();
+    }
+
+    busGroups.forEach(function(bus) {
+
+        bus.visible = true;
+
+    });
+
+    status.textContent = '3 demo buses displayed ✓';
+
+    map.triggerRepaint();
+
+};
+
+
+// =====================================
+// 10. DELETE BUSES BUTTON
+// =====================================
+
+window.deleteBuses = function() {
+
+    if (!scene) {
+
+        status.textContent = 'Please wait for map loading...';
+
+        return;
+
+    }
+
+    busGroups.forEach(function(bus) {
+
+        scene.remove(bus);
+
+    });
+
+    busGroups.length = 0;
+
+    busesVisible = false;
+
+    status.textContent = 'All demo buses deleted';
+
+    map.triggerRepaint();
+
+};
+
+
+// =====================================
+// 11. MAP ERRORS
 // =====================================
 
 map.on('error', function(event) {
