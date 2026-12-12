@@ -13,81 +13,84 @@
     html, body { margin: 0; height: 100%; }
     body {
       font-family: "Segoe UI", Roboto, Arial, sans-serif;
-      display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
-      color: var(--text);
+      display: flex; flex-direction: column; height: 100dvh; overflow: hidden; color: var(--text);
     }
 
     /* ---------- Header ---------- */
     .topbar {
       flex: none; display: flex; align-items: center; justify-content: space-between;
       padding: 10px 16px; padding-top: calc(10px + env(safe-area-inset-top, 0px));
-      background: linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 100%);
-      z-index: 30;
+      background: linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 100%); z-index: 30;
     }
     .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; }
     .brand span { font-size: 19px; font-weight: 800; letter-spacing: .3px; }
-    .menu-btn {
-      width: 40px; height: 40px; border-radius: 10px; border: 0;
-      background: rgba(255,255,255,.12); cursor: pointer; display: grid; place-items: center;
-    }
+    .menu-btn { width: 40px; height: 40px; border-radius: 10px; border: 0; background: rgba(255,255,255,.12); cursor: pointer; display: grid; place-items: center; }
 
     /* ---------- Map area ---------- */
     .map-wrap { position: relative; flex: 1; min-height: 0; }
     #map { position: absolute; inset: 0; }
 
-    .chips {
-      position: absolute; top: 12px; left: 12px; z-index: 10;
-      display: flex; flex-direction: column; gap: 8px; max-width: calc(100% - 80px);
-    }
-    .chip {
-      background: #fff; border-radius: 12px; padding: 9px 13px; font-size: 13px;
-      box-shadow: 0 3px 14px rgba(0,0,0,.22); line-height: 1.4;
-    }
-    .chip select {
-      margin-left: 6px; padding: 4px 6px; border: 1px solid #cfd6e2;
-      border-radius: 6px; font-size: 13px; background: #fff;
-    }
+    .chips { position: absolute; top: 12px; left: 12px; z-index: 10; display: flex; flex-direction: column; gap: 8px; max-width: calc(100% - 80px); }
+    .chip { background: #fff; border-radius: 12px; padding: 9px 13px; font-size: 13px; box-shadow: 0 3px 14px rgba(0,0,0,.22); line-height: 1.4; }
+    .chip select { margin-left: 6px; padding: 4px 6px; border: 1px solid #cfd6e2; border-radius: 6px; font-size: 13px; background: #fff; }
+    .chip a { color: var(--blue); }
     .credit { font-size: 11px; color: #667; }
 
     .locate-fab {
-      position: absolute; right: 12px; bottom: 18px; z-index: 10;
-      width: 50px; height: 50px; border-radius: 50%; border: 0; background: #fff;
-      box-shadow: 0 3px 14px rgba(0,0,0,.3); cursor: pointer; display: grid; place-items: center;
+      position: absolute; right: 12px; bottom: 18px; z-index: 10; width: 50px; height: 50px;
+      border-radius: 50%; border: 0; background: #fff; box-shadow: 0 3px 14px rgba(0,0,0,.3);
+      cursor: pointer; display: grid; place-items: center;
     }
+    .map-wrap.sheet-open .locate-fab { bottom: calc(44% + 18px); }
 
-    .user-dot {
-      width: 18px; height: 18px; border-radius: 50%; background: #2563ff;
-      border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(37,99,255,.25);
+    .user-dot { width: 18px; height: 18px; border-radius: 50%; background: #2563ff; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(37,99,255,.25); }
+
+    .pin {
+      width: 30px; height: 30px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 14px;
+      display: grid; place-items: center; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.4);
     }
+    .pin.a { background: #12b886; }
+    .pin.b { background: #e5383b; }
+
+    .ring {
+      width: 54px; height: 54px; border-radius: 50%; border: 3px solid #f59e0b;
+      background: rgba(245,158,11,.15); pointer-events: none; animation: pulse 1.4s infinite;
+    }
+    @keyframes pulse { 0% { transform: scale(.8); opacity: 1; } 100% { transform: scale(1.4); opacity: .2; } }
+
+    /* ---------- Bus info sheet ---------- */
+    .sheet {
+      position: absolute; left: 10px; right: 10px; bottom: 10px; max-width: 520px; z-index: 12;
+      background: #fff; border-radius: 16px; box-shadow: 0 6px 28px rgba(0,0,0,.35);
+      max-height: 44%; display: none; flex-direction: column; overflow: hidden;
+    }
+    .sheet.open { display: flex; }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f6; }
+    .sheet-head .tag { background: var(--blue); color: #fff; font-weight: 700; padding: 3px 9px; border-radius: 6px; margin-right: 8px; font-size: 14px; }
+    .sheet-head small { display: block; color: #6b7a90; margin-top: 2px; font-size: 12px; }
+    .sheet-close { border: 0; background: #eef1f6; width: 32px; height: 32px; border-radius: 50%; font-size: 20px; cursor: pointer; line-height: 1; }
+    .sheet-body { overflow-y: auto; padding: 10px 14px 14px; font-size: 14px; }
+    .sheet-body h4 { margin: 12px 0 6px; font-size: 14px; }
+    .sheet-body ol { margin: 0; padding-left: 22px; color: #33415a; }
+    .sheet-body li { padding: 2px 0; }
+    .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: #e7f8f1; color: #0b7a57; margin-left: 4px; }
+    .muted { color: #6b7a90; }
 
     /* ---------- Drawer ---------- */
     .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 40; }
     .drawer {
       position: fixed; top: 0; right: 0; bottom: 0; width: 260px; background: #fff; z-index: 50;
-      transform: translateX(100%); transition: transform .25s ease; padding: 24px 18px;
-      box-shadow: -8px 0 30px rgba(0,0,0,.2);
+      transform: translateX(100%); transition: transform .25s ease; padding: 24px 18px; box-shadow: -8px 0 30px rgba(0,0,0,.2);
     }
     .drawer.open { transform: translateX(0); }
     .drawer h3 { margin: 0 0 18px; }
-    .drawer a {
-      display: block; padding: 14px 8px; color: var(--text); text-decoration: none;
-      border-bottom: 1px solid #eef1f6; font-size: 16px;
-    }
+    .drawer a { display: block; padding: 14px 8px; color: var(--text); text-decoration: none; border-bottom: 1px solid #eef1f6; font-size: 16px; }
 
     /* ---------- Bottom nav ---------- */
-    .bottom-nav {
-      flex: none; display: flex; background: #fff; border-top: 1px solid #e6ebf2; z-index: 30;
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-    .nav-item {
-      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
-      padding: 9px 0 11px; text-decoration: none; color: #6b7a90; font-size: 13px; position: relative;
-    }
+    .bottom-nav { flex: none; display: flex; background: #fff; border-top: 1px solid #e6ebf2; z-index: 30; padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 0 11px; text-decoration: none; color: #6b7a90; font-size: 13px; position: relative; }
     .nav-item.active { color: var(--blue); }
-    .nav-item.active::before {
-      content: ""; position: absolute; top: -1px; left: 12%; right: 12%;
-      height: 3px; background: var(--blue); border-radius: 0 0 3px 3px;
-    }
+    .nav-item.active::before { content: ""; position: absolute; top: -1px; left: 12%; right: 12%; height: 3px; background: var(--blue); border-radius: 0 0 3px 3px; }
   </style>
 
   <script type="importmap">
@@ -97,7 +100,6 @@
 
 <body>
 
-  <!-- Header -->
   <header class="topbar">
     <a class="brand" href="index.html">
       <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
@@ -107,19 +109,18 @@
       <span>VRS ROUTE GUIDER</span>
     </a>
     <button class="menu-btn" id="menuBtn" aria-label="Open menu">
-      <svg width="24" height="24" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.4" stroke-linecap="round">
-        <path d="M4 7h16M4 12h16M4 17h16"/>
-      </svg>
+      <svg width="24" height="24" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
   </header>
 
-  <!-- Map -->
-  <div class="map-wrap">
+  <div class="map-wrap" id="mapWrap">
     <div id="map"></div>
 
     <div class="chips">
       <div class="chip" id="status">Loading map...</div>
-      <div class="chip">
+
+      <!-- nearby mode -->
+      <div class="chip" id="radiusChip">
         Show buses within
         <select id="radius">
           <option value="1000">1 km</option>
@@ -127,22 +128,34 @@
           <option value="3000">3 km</option>
           <option value="5000" selected>5 km</option>
         </select>
-        <div class="credit">
-          Live data:
-          <a href="https://maps.reclaim.city/bengaluru/" target="_blank">reclaim.city</a>
-        </div>
+        <div class="credit">Tap a bus to see its routes · Live data:
+          <a href="https://maps.reclaim.city/bengaluru/" target="_blank">reclaim.city</a></div>
+      </div>
+
+      <!-- trip mode -->
+      <div class="chip" id="tripChip" style="display:none">
+        <b id="tripTitle"></b><br>
+        <a href="map.html">Show all nearby buses instead</a>
+        <div class="credit">Tap a bus to see its routes · Live data:
+          <a href="https://maps.reclaim.city/bengaluru/" target="_blank">reclaim.city</a></div>
       </div>
     </div>
 
     <button class="locate-fab" id="locateBtn" aria-label="My location">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1b2a41" stroke-width="2">
-        <circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8.5"/>
-        <path d="M12 1v3M12 20v3M1 12h3M20 12h3"/>
+        <circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8.5"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/>
       </svg>
     </button>
+
+    <div class="sheet" id="sheet">
+      <div class="sheet-head">
+        <div id="sheetTitle"></div>
+        <button class="sheet-close" id="sheetClose" aria-label="Close">×</button>
+      </div>
+      <div class="sheet-body" id="sheetBody"></div>
+    </div>
   </div>
 
-  <!-- Drawer -->
   <div class="overlay" id="overlay"></div>
   <nav class="drawer" id="drawer">
     <h3>Menu</h3>
@@ -151,16 +164,13 @@
     <a href="setting.html">Settings</a>
   </nav>
 
-  <!-- Bottom navigation -->
   <nav class="bottom-nav">
     <a class="nav-item" href="index.html">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3L12 3Z"/></svg>
       Home
     </a>
     <a class="nav-item active" href="map.html">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
-        <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2ZM9 4v14M15 6v14"/>
-      </svg>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2ZM9 4v14M15 6v14"/></svg>
       Maps
     </a>
     <a class="nav-item" href="setting.html">
@@ -180,71 +190,202 @@
       "https://unpkg.com/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
 
     /* ================= SETTINGS ================= */
-    const NOW_URL = "https://maps.reclaim.city/bengaluru/live/now.json";
+    const BASE = "https://maps.reclaim.city/bengaluru";
+    const NOW_URL = BASE + "/live/now.json";
+    const API = "https://api.reclaim.city/transit/v1";
     const POLL_MS = 5000;             // live feed refreshes every 5 s
-    const REAL_BUS_LENGTH_M = 12;     // real bus length
+    const TRIP_REFRESH_MS = 20000;    // re-check which buses serve the trip
+    const REAL_BUS_LENGTH_M = 12;
     const MIN_BUS_PIXELS = 18;        // enlarged when zoomed out so buses stay visible
     const MODEL_YAW_OFFSET_DEG = 0;   // bus drives sideways/backwards? try 90, -90 or 180
-    const SNAP_MAX_M = 30;            // snap buses to a road if one is within this distance
-    const SNAP_MIN_ZOOM = 14;         // road snapping only when zoomed in enough
-    const DEFAULT_CENTER = { lat: 12.9716, lon: 77.5946 }; // used if location is denied
+    const SNAP_MAX_M = 30;
+    const SNAP_MIN_ZOOM = 14;
+    const DEFAULT_CENTER = { lat: 12.9716, lon: 77.5946 };
     const CORS_PROXY = "";            // optional, e.g. "https://your-worker.workers.dev/?url="
+    const REG_RE = /KA\d{2}[A-Z]{1,2}\d{4}/g;
     /* ============================================ */
 
     const $ = (id) => document.getElementById(id);
     const statusEl = $("status");
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    /* ---------- URL: trip mode when from & to are given ---------- */
+    const params = new URLSearchParams(location.search);
+    const tripFrom = params.get("from"), tripTo = params.get("to");
+    const tripMode = !!(tripFrom && tripTo);
+    const fromLabel = params.get("fl") || tripFrom;
+    const toLabel = params.get("tl") || tripTo;
+    const wantBus = params.get("bus");
+    let tripRegs = new Set();
+    let autoSelected = false;
 
     /* ---------- Menu drawer ---------- */
     $("menuBtn").onclick = () => { $("drawer").classList.add("open"); $("overlay").style.display = "block"; };
     $("overlay").onclick = () => { $("drawer").classList.remove("open"); $("overlay").style.display = "none"; };
+
+    /* ================= Shared helpers (same as index.html) ================= */
+    async function getJSON(url) {
+      const full = CORS_PROXY ? CORS_PROXY + encodeURIComponent(url) : url;
+      const r = await fetch(full, { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }
+
+    function distM(lat1, lon1, lat2, lon2) {
+      const R = 6371000, t = Math.PI / 180;
+      const dLat = (lat2 - lat1) * t, dLon = (lon2 - lon1) * t;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * t) * Math.cos(lat2 * t) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(a));
+    }
+
+    function toLL(s) {
+      if (!s || typeof s !== "object" || Array.isArray(s)) return null;
+      const lat = s.lat ?? s.latitude ?? s.stop_lat;
+      const lon = s.lon ?? s.lng ?? s.longitude ?? s.stop_lon;
+      return (typeof lat === "number" && typeof lon === "number") ? [lon, lat] : null;
+    }
+
+    async function resolvePoint(v) {
+      const m = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(v || "");
+      if (m) return { lat: +m[1], lon: +m[2] };
+      try {
+        const d = await getJSON(`${API}/stops?system=bengaluru&q=${encodeURIComponent(v)}&limit=1`);
+        let found = null;
+        (function w(n) {
+          if (found) return;
+          if (Array.isArray(n)) return n.forEach(w);
+          if (n && typeof n === "object") {
+            const c = toLL(n);
+            if (c) { found = { lat: c[1], lon: c[0] }; return; }
+            Object.values(n).forEach(w);
+          }
+        })(d);
+        return found;
+      } catch { return null; }
+    }
+
+    function findRouteNo(d) {
+      let r = null;
+      (function w(n) {
+        if (r) return;
+        if (Array.isArray(n)) return n.forEach(w);
+        if (n && typeof n === "object") {
+          for (const [k, v] of Object.entries(n)) {
+            if (/^(route|route_no|route_number|route_short_name|route_name|line)$/i.test(k)) {
+              if (typeof v === "string" || typeof v === "number") { r = String(v); return; }
+              if (v && typeof v === "object") {
+                const x = v.short_name || v.no || v.number || v.name;
+                if (x) { r = String(x); return; }
+              }
+            }
+          }
+          Object.values(n).forEach(w);
+        }
+      })(d);
+      return r;
+    }
+
+    function collectRouteNos(d, set) {
+      (function w(n) {
+        if (Array.isArray(n)) return n.forEach(w);
+        if (n && typeof n === "object") {
+          for (const [k, v] of Object.entries(n)) {
+            if (/^(route|route_no|route_number|route_short_name|route_name|line)$/i.test(k) &&
+                (typeof v === "string" || typeof v === "number")) {
+              const s = String(v);
+              if (s.length <= 12 && !s.includes(":")) set.add(s);
+            } else w(v);
+          }
+        }
+      })(d);
+    }
+
+    let vehInfoP = null, vehInfo = new Map();
+    function parseVehInfo(d) {
+      const m = new Map();
+      const add = (k, v) => {
+        if (v && typeof v === "object") {
+          const reg = String(v.reg || v.registration || v.license_plate || v.id || k || "");
+          if (reg) m.set(reg, v);
+        }
+      };
+      if (Array.isArray(d)) d.forEach(v => add(null, v));
+      else if (d && typeof d === "object") {
+        const root = d.vehicles || d.v || d;
+        if (Array.isArray(root)) root.forEach(v => add(null, v));
+        else Object.entries(root).forEach(([k, v]) => add(k, v));
+      }
+      return m;
+    }
+    function loadVehInfo() {
+      if (!vehInfoP) {
+        vehInfoP = getJSON(BASE + "/rt/vehicles_info.json")
+          .then(d => { vehInfo = parseVehInfo(d); return vehInfo; })
+          .catch(() => vehInfo);
+      }
+      return vehInfoP;
+    }
+    setInterval(() => { vehInfoP = null; }, 120000);
+    const routeOf = (info) => info ? findRouteNo(info) : null;
+
+    async function getTripBuses(from, to) {
+      const q = encodeURIComponent;
+      const regs = new Set(), routes = new Set();
+      try {
+        const d = await getJSON(
+          `${API}/departures?system=bengaluru&stop=${q(from)}&to=${q(to)}&window_min=90&limit=80`);
+        console.log("departures:", d);
+        (JSON.stringify(d).match(REG_RE) || []).forEach(x => regs.add(x));
+        collectRouteNos(d, routes);
+      } catch (e) { console.warn("departures failed:", e.message || e); }
+
+      if (!regs.size && routes.size) {
+        await loadVehInfo();
+        vehInfo.forEach((info, reg) => {
+          const r = routeOf(info);
+          if (r && routes.has(r)) regs.add(reg);
+        });
+      }
+      return { regs, routes };
+    }
+    /* ======================================================================= */
+
+    function bearing(lat1, lon1, lat2, lon2) {
+      const kx = Math.cos(lat1 * Math.PI / 180);
+      return (Math.atan2((lon2 - lon1) * kx, lat2 - lat1) * 180 / Math.PI + 360) % 360;
+    }
 
     /* ---------- Map ---------- */
     const map = new maplibregl.Map({
       container: "map",
       style: "https://tiles.openfreemap.org/styles/liberty",
       center: [DEFAULT_CENTER.lon, DEFAULT_CENTER.lat],
-      zoom: 16,
-      pitch: 62,
-      bearing: -15,
-      antialias: true
+      zoom: 16, pitch: 62, bearing: -15, antialias: true
     });
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
 
     let busModel = null, renderer, camera, scene;
     let modelReady = false;
 
-    const fleet = new Map();                 // reg -> bus state
-    let userLoc = null;                      // { lat, lon } real user location
-    let userMarker = null;
+    const fleet = new Map();
+    let userLoc = null, userMarker = null;
     let radiusM = +$("radius").value;
     let roadLayerIds = [];
     let firstFix = true;
-
-    /* ---------- Helpers ---------- */
-    function distM(lat1, lon1, lat2, lon2) {
-      const R = 6371000, toRad = Math.PI / 180;
-      const dLat = (lat2 - lat1) * toRad, dLon = (lon2 - lon1) * toRad;
-      const a = Math.sin(dLat / 2) ** 2 +
-        Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) ** 2;
-      return 2 * R * Math.asin(Math.sqrt(a));
-    }
     const refPoint = () => userLoc || DEFAULT_CENTER;
 
     function currentPos(b, nowMs) {
       const p = Math.min(1, Math.max(0, (nowMs - b.t0) / POLL_MS));
-      return {
-        lat: b.fromLat + (b.toLat - b.fromLat) * p,
-        lon: b.fromLon + (b.toLon - b.fromLon) * p
-      };
+      return { lat: b.fromLat + (b.toLat - b.fromLat) * p, lon: b.fromLon + (b.toLon - b.fromLon) * p };
     }
 
-    function bearing(lat1, lon1, lat2, lon2) {
-      const kx = Math.cos(lat1 * Math.PI / 180);
-      const east = (lon2 - lon1) * kx, north = lat2 - lat1;
-      return (Math.atan2(east, north) * 180 / Math.PI + 360) % 360;
+    function busSize() {
+      const mpp = 156543.03392 * Math.cos(map.getCenter().lat * Math.PI / 180) / Math.pow(2, map.getZoom());
+      return { mpp, lengthM: Math.max(REAL_BUS_LENGTH_M, MIN_BUS_PIXELS * mpp) };
     }
 
-    /* ---------- Road snapping (keeps buses on the road) ---------- */
+    /* ---------- Road snapping ---------- */
     function findRoadLayers() {
       roadLayerIds = (map.getStyle().layers || [])
         .filter(l => l["source-layer"] === "transportation" && l.type === "line" &&
@@ -255,18 +396,14 @@
     function snapToRoad(lat, lon) {
       if (!roadLayerIds.length || map.getZoom() < SNAP_MIN_ZOOM) return { lat, lon };
       const pt = map.project([lon, lat]);
-      const feats = map.queryRenderedFeatures(
-        [[pt.x - 16, pt.y - 16], [pt.x + 16, pt.y + 16]],
-        { layers: roadLayerIds }
-      );
+      const feats = map.queryRenderedFeatures([[pt.x - 16, pt.y - 16], [pt.x + 16, pt.y + 16]], { layers: roadLayerIds });
       if (!feats.length) return { lat, lon };
 
       const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
       let best = null, bestD = SNAP_MAX_M;
-
       const testLine = (c) => {
         for (let i = 0; i < c.length - 1; i++) {
-          const ax = (c[i][0] - lon) * kx,     ay = (c[i][1] - lat) * ky;
+          const ax = (c[i][0] - lon) * kx, ay = (c[i][1] - lat) * ky;
           const bx = (c[i + 1][0] - lon) * kx, by = (c[i + 1][1] - lat) * ky;
           const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
           const t = len2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
@@ -275,7 +412,6 @@
           if (d < bestD) { bestD = d; best = { lat: lat + py / ky, lon: lon + px / kx }; }
         }
       };
-
       for (const f of feats) {
         const g = f.geometry;
         if (g.type === "LineString") testLine(g.coordinates);
@@ -284,17 +420,12 @@
       return best || { lat, lon };
     }
 
-    /* ---------- Live feed (tries several sources until one works) ---------- */
+    /* ---------- Live feed (tries several sources) ---------- */
     const inBengaluru = (lat, lon) => lat > 11 && lat < 14.5 && lon > 76 && lon < 78.5;
 
-    // Source 1: estimated positions, with the next ~5 s ahead
     function parseNow(data) {
-      return (data.v || []).map(r => ({
-        reg: r[0], lat: r[2], lon: r[3], heading: r[4] || 0, speed: r[5] || 0, ahead: r[8]
-      }));
+      return (data.v || []).map(r => ({ reg: r[0], lat: r[2], lon: r[3], heading: r[4] || 0, speed: r[5] || 0, ahead: r[8] }));
     }
-
-    // Source 2 and 4: GTFS-Realtime style JSON (or any JSON with lat/lon objects)
     function parseGeneric(data) {
       const out = [];
       (function walk(n) {
@@ -305,41 +436,28 @@
         const lon = pos.longitude ?? pos.lon ?? pos.lng;
         if (typeof lat === "number" && typeof lon === "number") {
           const veh = (n.vehicle && n.vehicle.vehicle) || n.vehicle || n;
-          const reg = String(
-            veh.licensePlate || veh.license_plate || veh.label || veh.id ||
-            n.reg || n.registration || n.id || ("bus" + out.length)
-          );
-          out.push({
-            reg, lat, lon,
-            heading: pos.bearing ?? pos.heading ?? n.heading ?? 0,
-            speed: pos.speed ?? n.speed_mps ?? n.speed ?? 0,
-            ahead: null
-          });
+          const reg = String(veh.licensePlate || veh.license_plate || veh.label || veh.id ||
+            n.reg || n.registration || n.id || ("bus" + out.length));
+          out.push({ reg, lat, lon, heading: pos.bearing ?? pos.heading ?? n.heading ?? 0,
+            speed: pos.speed ?? n.speed_mps ?? n.speed ?? 0, ahead: null });
           return;
         }
         Object.values(n).forEach(walk);
       })(data);
       return out;
     }
-
-    // Source 3: the map's own rows: [reg, working, lat, lon, bearing, ...]
     function parseRows(data) {
       const rows = Array.isArray(data) ? data : (data.v || data.vehicles || []);
-      return rows.filter(Array.isArray).map(r => ({
-        reg: r[0], lat: r[2], lon: r[3], heading: r[4] || 0, speed: 0, ahead: null
-      }));
+      return rows.filter(Array.isArray).map(r => ({ reg: r[0], lat: r[2], lon: r[3], heading: r[4] || 0, speed: 0, ahead: null }));
     }
 
     const SOURCES = [
       { name: "now.json", url: () => NOW_URL, parse: parseNow },
-      { name: "gtfs-rt json",
-        url: () => "https://maps.reclaim.city/bengaluru/rt/vehicle_positions.json", parse: parseGeneric },
-      { name: "vehicles.json",
-        url: () => "https://maps.reclaim.city/bengaluru/live/vehicles.json", parse: parseRows },
-      { name: "api",
-        url: () => {
+      { name: "gtfs-rt json", url: () => BASE + "/rt/vehicle_positions.json", parse: parseGeneric },
+      { name: "vehicles.json", url: () => BASE + "/live/vehicles.json", parse: parseRows },
+      { name: "api", url: () => {
           const r = refPoint();
-          return `https://api.reclaim.city/transit/v1/buses?system=bengaluru&lat=${r.lat}&lon=${r.lon}&radius_m=5000&limit=100`;
+          return `${API}/buses?system=bengaluru&lat=${r.lat}&lon=${r.lon}&radius_m=5000&limit=100`;
         }, parse: parseGeneric }
     ];
     let activeSource = 0;
@@ -356,10 +474,8 @@
           clearTimeout(timer);
           if (!res.ok) throw new Error("HTTP " + res.status);
           const list = s.parse(await res.json())
-            .filter(b => b.reg && typeof b.lat === "number" && typeof b.lon === "number" &&
-                         inBengaluru(b.lat, b.lon));
+            .filter(b => b.reg && typeof b.lat === "number" && typeof b.lon === "number" && inBengaluru(b.lat, b.lon));
           if (!list.length) throw new Error("no buses in response");
-          if (activeSource !== i) console.log("Using live source:", s.name);
           activeSource = i;
           return list;
         } catch (err) {
@@ -373,12 +489,18 @@
       const ref = refPoint();
       let count = 0;
       fleet.forEach(b => {
-        b.near = distM(ref.lat, ref.lon, b.toLat, b.toLon) <= radiusM;
+        b.near = tripMode ? true : distM(ref.lat, ref.lon, b.toLat, b.toLon) <= radiusM;
         if (b.near) count++;
       });
-      statusEl.textContent =
-        `${count} bus${count === 1 ? "" : "es"} within ${radiusM / 1000} km` +
-        (userLoc ? " of you" : " (location off: showing central Bengaluru)");
+      if (tripMode) {
+        statusEl.textContent = count
+          ? `${count} live bus${count === 1 ? "" : "es"} running ${fromLabel} → ${toLabel}`
+          : `No live buses found right now for ${fromLabel} → ${toLabel}`;
+      } else {
+        statusEl.textContent =
+          `${count} bus${count === 1 ? "" : "es"} within ${radiusM / 1000} km` +
+          (userLoc ? " of you" : " (location off: showing central Bengaluru)");
+      }
       map.triggerRepaint();
     }
 
@@ -395,18 +517,16 @@
       const seen = new Set();
 
       for (const { reg, lat, lon, heading, speed, ahead } of list) {
-        // keep buses reasonably close (small margin over the radius)
-        if (distM(ref.lat, ref.lon, lat, lon) > radiusM + 1500) continue;
+        if (tripMode) { if (!tripRegs.has(reg)) continue; }
+        else if (distM(ref.lat, ref.lon, lat, lon) > radiusM + 1500) continue;
         seen.add(reg);
 
-        // where the bus will be in ~5 s
         let tLat = lat, tLon = lon;
         if (ahead && ahead.length >= 2) {
-          tLat = lat + ahead[0] * 1e-5;                  // offsets are in 1e-5 degrees
+          tLat = lat + ahead[0] * 1e-5;
           tLon = lon + ahead[1] * 1e-5;
         } else if (speed > 0.5) {
-          const d = speed * (POLL_MS / 1000);            // metres travelled
-          const h = heading * Math.PI / 180;
+          const d = speed * (POLL_MS / 1000), h = heading * Math.PI / 180;
           tLat = lat + (d * Math.cos(h)) / 110540;
           tLon = lon + (d * Math.sin(h)) / (111320 * Math.cos(lat * Math.PI / 180));
         }
@@ -423,19 +543,52 @@
           if (jump > 0.004) { b.fromLat = lat; b.fromLon = lon; }
           else { b.fromLat = cur.lat; b.fromLon = cur.lon; }
         }
-
-        b.toLat = target.lat;
-        b.toLon = target.lon;
-        b.t0 = nowMs;
+        b.toLat = target.lat; b.toLon = target.lon; b.t0 = nowMs;
+        b.speed = speed;
 
         const moved = distM(b.fromLat, b.fromLon, b.toLat, b.toLon);
-        b.targetHeading = moved > 2
-          ? bearing(b.fromLat, b.fromLon, b.toLat, b.toLon)
-          : heading;
+        b.targetHeading = moved > 2 ? bearing(b.fromLat, b.fromLon, b.toLat, b.toLon) : heading;
       }
 
       for (const reg of fleet.keys()) if (!seen.has(reg)) fleet.delete(reg);
       applyNearby();
+
+      // opened from the home page by tapping a bus
+      if (wantBus && !autoSelected && fleet.has(wantBus)) {
+        autoSelected = true;
+        selectBus(wantBus, true);
+      }
+    }
+
+    /* ---------- Trip mode (buses from A to B only) ---------- */
+    function pinEl(letter, cls) {
+      const el = document.createElement("div");
+      el.className = "pin " + cls;
+      el.textContent = letter;
+      return el;
+    }
+
+    async function refreshTrip() {
+      const t = await getTripBuses(tripFrom, tripTo);
+      tripRegs = t.regs;
+      if (wantBus) tripRegs.add(wantBus);
+      for (const reg of fleet.keys()) if (!tripRegs.has(reg)) fleet.delete(reg);
+    }
+
+    async function initTrip() {
+      $("radiusChip").style.display = "none";
+      $("tripChip").style.display = "block";
+      $("tripTitle").textContent = `${fromLabel} → ${toLabel}`;
+      statusEl.textContent = "Finding live buses for your route...";
+
+      const [a, b] = await Promise.all([resolvePoint(tripFrom), resolvePoint(tripTo)]);
+      const bounds = new maplibregl.LngLatBounds();
+      if (a) { new maplibregl.Marker({ element: pinEl("A", "a") }).setLngLat([a.lon, a.lat]).addTo(map); bounds.extend([a.lon, a.lat]); }
+      if (b) { new maplibregl.Marker({ element: pinEl("B", "b") }).setLngLat([b.lon, b.lat]).addTo(map); bounds.extend([b.lon, b.lat]); }
+      if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 90, pitch: 50, maxZoom: 15, duration: 1200 });
+
+      await refreshTrip();
+      setInterval(refreshTrip, TRIP_REFRESH_MS);
     }
 
     /* ---------- User location ---------- */
@@ -445,25 +598,26 @@
         const el = document.createElement("div");
         el.className = "user-dot";
         userMarker = new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
-      } else {
-        userMarker.setLngLat([lon, lat]);
-      }
+      } else userMarker.setLngLat([lon, lat]);
+
       if (firstFix) {
         firstFix = false;
-        map.flyTo({ center: [lon, lat], zoom: 16, pitch: 62, duration: 1500 });
-        poll();
+        if (!tripMode) {
+          map.flyTo({ center: [lon, lat], zoom: 16, pitch: 62, duration: 1500 });
+          poll();
+        }
       }
-      applyNearby();
+      if (!tripMode) applyNearby();
     }
 
     function startLocation() {
       if (!navigator.geolocation) {
-        statusEl.textContent = "Location not supported. Showing central Bengaluru.";
+        if (!tripMode) statusEl.textContent = "Location not supported. Showing central Bengaluru.";
         return;
       }
       navigator.geolocation.watchPosition(
         (p) => setUser(p.coords.latitude, p.coords.longitude),
-        () => { statusEl.textContent = "Location blocked. Showing central Bengaluru."; },
+        () => { if (!tripMode) statusEl.textContent = "Location blocked. Showing central Bengaluru."; },
         { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
       );
     }
@@ -472,11 +626,152 @@
       const p = refPoint();
       map.flyTo({ center: [p.lon, p.lat], zoom: 16, pitch: 62, duration: 1000 });
     };
+    $("radius").onchange = (e) => { radiusM = +e.target.value; poll(); };
 
-    $("radius").onchange = (e) => {
-      radiusM = +e.target.value;
-      poll();
-    };
+    /* ---------- Tap a bus: show every route it covers ---------- */
+    let selectedReg = null, selToken = 0;
+    const ringEl = document.createElement("div");
+    ringEl.className = "ring";
+    const selMarker = new maplibregl.Marker({ element: ringEl });
+
+    function toStop(s) {
+      const c = toLL(s);
+      if (!c) return null;
+      return { name: s.name || s.stop_name || s.stop || "", c };
+    }
+    function labelOf(p) {
+      if (!p || typeof p !== "object") return "";
+      const v = p.headsign || p.direction || p.destination || p.to || p.name || p.label;
+      return typeof v === "string" ? v : "";
+    }
+    function collectDirections(root, requireStopKey = true) {
+      const out = [];
+      (function walk(n, key, parent) {
+        if (Array.isArray(n)) {
+          const stops = n.map(toStop).filter(Boolean);
+          const keyOk = !requireStopKey || /stop/i.test(key || "");
+          if (keyOk && stops.length >= 2 && stops.length >= n.length * 0.8) {
+            out.push({ label: labelOf(parent), stops });
+            return;
+          }
+          n.forEach(x => walk(x, key, parent));
+        } else if (n && typeof n === "object") {
+          for (const [k, v] of Object.entries(n)) walk(v, k, n);
+        }
+      })(root, "", null);
+      return out.length || !requireStopKey ? out : collectDirections(root, false);
+    }
+
+    function pickBus(pt) {
+      const { lengthM, mpp } = busSize();
+      const thr = Math.max(30, (lengthM / mpp) * 0.6);
+      const now = performance.now();
+      let best = null, bd = thr;
+      fleet.forEach((b, reg) => {
+        if (!b.near) return;
+        const p = currentPos(b, now);
+        const s = map.project([p.lon, p.lat]);
+        const d = Math.hypot(s.x - pt.x, s.y - pt.y);
+        if (d < bd) { bd = d; best = reg; }
+      });
+      return best;
+    }
+
+    function setRouteDrawing(dirs) {
+      const lines = dirs.map((d, i) => ({
+        type: "Feature", properties: { i }, geometry: { type: "LineString", coordinates: d.stops.map(s => s.c) }
+      }));
+      const pts = dirs.flatMap((d, i) => d.stops.map(s => ({
+        type: "Feature", properties: { i }, geometry: { type: "Point", coordinates: s.c }
+      })));
+      map.getSource("bus-route-line").setData({ type: "FeatureCollection", features: lines });
+      map.getSource("bus-route-stops").setData({ type: "FeatureCollection", features: pts });
+    }
+
+    function closeSheet() {
+      $("sheet").classList.remove("open");
+      $("mapWrap").classList.remove("sheet-open");
+      selectedReg = null;
+      selMarker.remove();
+      const empty = { type: "FeatureCollection", features: [] };
+      map.getSource("bus-route-line").setData(empty);
+      map.getSource("bus-route-stops").setData(empty);
+    }
+    $("sheetClose").onclick = closeSheet;
+
+    async function selectBus(reg, fly) {
+      const token = ++selToken;
+      selectedReg = reg;
+      selMarker.setLngLat([0, 0]).addTo(map);
+      const b = fleet.get(reg);
+      if (b) { const p = currentPos(b, performance.now()); selMarker.setLngLat([p.lon, p.lat]); }
+
+      $("sheet").classList.add("open");
+      $("mapWrap").classList.add("sheet-open");
+      $("sheetTitle").innerHTML = `<b>${esc(reg)}</b><small>Loading routes...</small>`;
+      $("sheetBody").innerHTML = `<div class="muted">Loading...</div>`;
+
+      await loadVehInfo();
+      const info = vehInfo.get(reg) || {};
+      let routeNo = routeOf(info);
+
+      if (!routeNo) {
+        try {
+          const d = await getJSON(`${API}/buses?system=bengaluru&bus=${encodeURIComponent(reg)}`);
+          console.log("bus info:", d);
+          routeNo = findRouteNo(d);
+        } catch (e) { console.warn("bus lookup failed:", e.message || e); }
+      }
+      if (token !== selToken) return;
+
+      const kmh = b && b.speed ? Math.round(b.speed * 3.6) : 0;
+      const badges = (info.ac ? '<span class="badge">AC</span>' : "") + (info.electric ? '<span class="badge">EV</span>' : "");
+      const subtitle = `${kmh ? kmh + " km/h" : "Stopped"}${info.next_stop ? " · next: " + esc(typeof info.next_stop === "string" ? info.next_stop : (info.next_stop.name || "")) : ""}`;
+
+      if (!routeNo) {
+        $("sheetTitle").innerHTML = `<b>${esc(reg)}</b>${badges}<small>${subtitle}</small>`;
+        $("sheetBody").innerHTML = `<div class="muted">The route of this bus is not available right now.</div>`;
+        return;
+      }
+
+      $("sheetTitle").innerHTML =
+        `<span class="tag">${esc(routeNo)}</span><b>${esc(reg)}</b>${badges}<small>${subtitle}</small>`;
+
+      try {
+        const d = await getJSON(`${API}/route?system=bengaluru&route=${encodeURIComponent(routeNo)}&limit_stops=300`);
+        console.log("route response:", d);
+        if (token !== selToken) return;
+
+        const dirs = collectDirections(d);
+        if (!dirs.length) {
+          $("sheetBody").innerHTML = `<div class="muted">Route ${esc(routeNo)} found but stop details are unavailable.</div>`;
+          return;
+        }
+
+        setRouteDrawing(dirs);
+
+        const bnd = new maplibregl.LngLatBounds();
+        dirs.forEach(dr => dr.stops.forEach(s => bnd.extend(s.c)));
+        if (fly) map.fitBounds(bnd, { padding: { top: 90, bottom: 280, left: 40, right: 40 }, maxZoom: 15, pitch: 45, duration: 1200 });
+        else map.fitBounds(bnd, { padding: { top: 90, bottom: 280, left: 40, right: 40 }, maxZoom: 15, duration: 900 });
+
+        $("sheetBody").innerHTML =
+          `<div class="muted">Route ${esc(routeNo)} covers these stops:</div>` +
+          dirs.map((dr, i) => {
+            const first = dr.stops[0].name || "Start", last = dr.stops[dr.stops.length - 1].name || "End";
+            return `<h4>${esc(dr.label || `${first} → ${last}`)} · ${dr.stops.length} stops</h4>
+              <ol>${dr.stops.map(s => `<li>${esc(s.name || "Stop")}</li>`).join("")}</ol>`;
+          }).join("");
+      } catch (e) {
+        console.warn("route failed:", e.message || e);
+        if (token === selToken) $("sheetBody").innerHTML = `<div class="muted">Could not load the stops of route ${esc(routeNo)}.</div>`;
+      }
+    }
+
+    map.on("click", (e) => {
+      const reg = pickBus(e.point);
+      if (reg) selectBus(reg, false);
+    });
 
     /* ---------- 3D bus layer ---------- */
     function createBusLayer() {
@@ -494,26 +789,19 @@
           sun.position.set(0, -70, 100);
           scene.add(sun);
 
-          renderer = new THREE.WebGLRenderer({
-            canvas: mapInstance.getCanvas(),
-            context: gl,
-            antialias: true
-          });
+          renderer = new THREE.WebGLRenderer({ canvas: mapInstance.getCanvas(), context: gl, antialias: true });
           renderer.autoClear = false;
 
           new GLTFLoader().load(
             "./city-transit-bus.glb",
             (gltf) => {
               busModel = gltf.scene;
-
               const box = new THREE.Box3().setFromObject(busModel);
               const size = new THREE.Vector3(), center = new THREE.Vector3();
               box.getSize(size); box.getCenter(center);
-
               const largest = Math.max(size.x, size.y, size.z);
               if (!largest) { statusEl.textContent = "Bus model has no size."; return; }
 
-              // normalise to length 1, wheels on the ground, centred
               const f = 1 / largest;
               busModel.scale.setScalar(f);
               busModel.position.set(-center.x * f, -box.min.y * f, -center.z * f);
@@ -525,8 +813,7 @@
             undefined,
             (error) => {
               console.error("GLB loading error:", error);
-              statusEl.textContent =
-                "Could not load city-transit-bus.glb (put it next to map.html and open via GitHub Pages).";
+              statusEl.textContent = "Could not load city-transit-bus.glb (keep it next to map.html, open via GitHub Pages).";
             }
           );
         },
@@ -534,14 +821,8 @@
         render(gl, args) {
           if (!renderer || !modelReady || !busModel || fleet.size === 0) return;
 
-          const projection = new THREE.Matrix4().fromArray(
-            args.defaultProjectionData.mainMatrix
-          );
-
-          // bus size: real size when close, enlarged when zoomed out
-          const mpp = 156543.03392 *
-            Math.cos(map.getCenter().lat * Math.PI / 180) / Math.pow(2, map.getZoom());
-          const lengthM = Math.max(REAL_BUS_LENGTH_M, MIN_BUS_PIXELS * mpp);
+          const projection = new THREE.Matrix4().fromArray(args.defaultProjectionData.mainMatrix);
+          const { lengthM } = busSize();
 
           const bnd = map.getBounds(), pad = 0.01;
           const west = bnd.getWest() - pad, east = bnd.getEast() + pad;
@@ -550,13 +831,13 @@
           const nowMs = performance.now();
           renderer.resetState();
 
-          fleet.forEach((b) => {
+          fleet.forEach((b, reg) => {
             if (!b.near) return;
 
             const pos = currentPos(b, nowMs);
+            if (reg === selectedReg) selMarker.setLngLat([pos.lon, pos.lat]);
             if (pos.lon < west || pos.lon > east || pos.lat < south || pos.lat > north) return;
 
-            // smooth turning
             const diff = ((b.targetHeading - b.h + 540) % 360) - 180;
             b.h = (b.h + diff * 0.15 + 360) % 360;
 
@@ -564,32 +845,51 @@
             const s = merc.meterInMercatorCoordinateUnits() * lengthM;
 
             const translation = new THREE.Matrix4().makeTranslation(merc.x, merc.y, merc.z);
-            const yaw = new THREE.Matrix4().makeRotationZ(
-              THREE.MathUtils.degToRad(b.h + 180 + MODEL_YAW_OFFSET_DEG)
-            );
-            const scale = new THREE.Matrix4().makeScale(s, -s, s);          // Mercator Y points south
-            const toMapUp = new THREE.Matrix4().makeRotationX(Math.PI / 2); // glTF Y-up -> map Z-up
+            const yaw = new THREE.Matrix4().makeRotationZ(THREE.MathUtils.degToRad(b.h + 180 + MODEL_YAW_OFFSET_DEG));
+            const scale = new THREE.Matrix4().makeScale(s, -s, s);
+            const toMapUp = new THREE.Matrix4().makeRotationX(Math.PI / 2);
 
             const modelMatrix = new THREE.Matrix4()
-              .multiplyMatrices(translation, yaw)
-              .multiply(scale)
-              .multiply(toMapUp);
+              .multiplyMatrices(translation, yaw).multiply(scale).multiply(toMapUp);
 
             camera.projectionMatrix.copy(projection).multiply(modelMatrix);
             renderer.render(scene, camera);
           });
 
           renderer.resetState();
-          map.triggerRepaint(); // keep animating
+          map.triggerRepaint();
         }
       };
     }
 
     /* ---------- Start ---------- */
-    map.on("load", () => {
+    map.on("load", async () => {
       findRoadLayers();
+
+      // layers that show the tapped bus's route (under the 3D buses)
+      const empty = { type: "FeatureCollection", features: [] };
+      map.addSource("bus-route-line", { type: "geojson", data: empty });
+      map.addSource("bus-route-stops", { type: "geojson", data: empty });
+      map.addLayer({
+        id: "bus-route-line", type: "line", source: "bus-route-line",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": ["match", ["get", "i"], 0, "#1c64f2", 1, "#f59e0b", "#1c64f2"],
+          "line-width": 5, "line-opacity": 0.85
+        }
+      });
+      map.addLayer({
+        id: "bus-route-stops", type: "circle", source: "bus-route-stops",
+        paint: {
+          "circle-radius": 4, "circle-color": "#ffffff",
+          "circle-stroke-width": 2,
+          "circle-stroke-color": ["match", ["get", "i"], 0, "#1c64f2", 1, "#f59e0b", "#1c64f2"]
+        }
+      });
+
       map.addLayer(createBusLayer());
       startLocation();
+      if (tripMode) await initTrip();
       poll();
       setInterval(poll, POLL_MS);
     });
