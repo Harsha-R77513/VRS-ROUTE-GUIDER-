@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Live Map | VRS ROUTE GUIDER</title>
+
+  <link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
+
+  <style>
+    :root { --navy:#0b1b33; --navy-2:#12294a; --blue:#2563ff; --text:#0f1b2d; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
+      color: var(--text);
+    }
+
+    /* ---------- Header ---------- */
+    .topbar {
+      flex: none; display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 16px; padding-top: calc(10px + env(safe-area-inset-top, 0px));
+      background: linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 100%);
+      z-index: 30;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; }
+    .brand span { font-size: 19px; font-weight: 800; letter-spacing: .3px; }
+    .menu-btn {
+      width: 40px; height: 40px; border-radius: 10px; border: 0;
+      background: rgba(255,255,255,.12); cursor: pointer; display: grid; place-items: center;
+    }
+
+    /* ---------- Map area ---------- */
+    .map-wrap { position: relative; flex: 1; min-height: 0; }
+    #map { position: absolute; inset: 0; }
+
+    .chips {
+      position: absolute; top: 12px; left: 12px; z-index: 10;
+      display: flex; flex-direction: column; gap: 8px; max-width: calc(100% - 80px);
+    }
+    .chip {
+      background: #fff; border-radius: 12px; padding: 9px 13px; font-size: 13px;
+      box-shadow: 0 3px 14px rgba(0,0,0,.22); line-height: 1.4;
+    }
+    .chip select {
+      margin-left: 6px; padding: 4px 6px; border: 1px solid #cfd6e2;
+      border-radius: 6px; font-size: 13px; background: #fff;
+    }
+    .credit { font-size: 11px; color: #667; }
+
+    .locate-fab {
+      position: absolute; right: 12px; bottom: 18px; z-index: 10;
+      width: 50px; height: 50px; border-radius: 50%; border: 0; background: #fff;
+      box-shadow: 0 3px 14px rgba(0,0,0,.3); cursor: pointer; display: grid; place-items: center;
+    }
+
+    .user-dot {
+      width: 18px; height: 18px; border-radius: 50%; background: #2563ff;
+      border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(37,99,255,.25);
+    }
+
+    /* ---------- Drawer ---------- */
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 40; }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: 260px; background: #fff; z-index: 50;
+      transform: translateX(100%); transition: transform .25s ease; padding: 24px 18px;
+      box-shadow: -8px 0 30px rgba(0,0,0,.2);
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer h3 { margin: 0 0 18px; }
+    .drawer a {
+      display: block; padding: 14px 8px; color: var(--text); text-decoration: none;
+      border-bottom: 1px solid #eef1f6; font-size: 16px;
+    }
+
+    /* ---------- Bottom nav ---------- */
+    .bottom-nav {
+      flex: none; display: flex; background: #fff; border-top: 1px solid #e6ebf2; z-index: 30;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .nav-item {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding: 9px 0 11px; text-decoration: none; color: #6b7a90; font-size: 13px; position: relative;
+    }
+    .nav-item.active { color: var(--blue); }
+    .nav-item.active::before {
+      content: ""; position: absolute; top: -1px; left: 12%; right: 12%;
+      height: 3px; background: var(--blue); border-radius: 0 0 3px 3px;
+    }
+  </style>
+
+  <script type="importmap">
+  { "imports": { "three": "https://unpkg.com/three@0.180.0/build/three.module.js" } }
+  </script>
+</head>
+
+<body>
+
+  <!-- Header -->
+  <header class="topbar">
+    <a class="brand" href="index.html">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+        <path d="M2 11 22 2l-5 20-4.5-7.5L2 11Z" fill="#3b82f6"/>
+        <path d="M22 2 12.5 14.5 17 22 22 2Z" fill="#12b886"/>
+      </svg>
+      <span>VRS ROUTE GUIDER</span>
+    </a>
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu">
+      <svg width="24" height="24" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.4" stroke-linecap="round">
+        <path d="M4 7h16M4 12h16M4 17h16"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- Map -->
+  <div class="map-wrap">
+    <div id="map"></div>
+
+    <div class="chips">
+      <div class="chip" id="status">Loading map...</div>
+      <div class="chip">
+        Show buses within
+        <select id="radius">
+          <option value="1000">1 km</option>
+          <option value="2000" selected>2 km</option>
+          <option value="3000">3 km</option>
+          <option value="5000">5 km</option>
+        </select>
+        <div class="credit">
+          Live data:
+          <a href="https://maps.reclaim.city/bengaluru/" target="_blank">reclaim.city</a>
+        </div>
+      </div>
+    </div>
+
+    <button class="locate-fab" id="locateBtn" aria-label="My location">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1b2a41" stroke-width="2">
+        <circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8.5"/>
+        <path d="M12 1v3M12 20v3M1 12h3M20 12h3"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Drawer -->
+  <div class="overlay" id="overlay"></div>
+  <nav class="drawer" id="drawer">
+    <h3>Menu</h3>
+    <a href="index.html">Home</a>
+    <a href="map.html">Maps</a>
+    <a href="setting.html">Settings</a>
+  </nav>
+
+  <!-- Bottom navigation -->
+  <nav class="bottom-nav">
+    <a class="nav-item" href="index.html">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3L12 3Z"/></svg>
+      Home
+    </a>
+    <a class="nav-item active" href="map.html">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+        <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2ZM9 4v14M15 6v14"/>
+      </svg>
+      Maps
+    </a>
+    <a class="nav-item" href="setting.html">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>
+      </svg>
+      Settings
+    </a>
+  </nav>
+
+  <script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { GLTFLoader } from
+      "https://unpkg.com/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
+
+    /* ================= SETTINGS ================= */
+    const NOW_URL = "https://maps.reclaim.city/bengaluru/live/now.json";
+    const POLL_MS = 5000;             // live feed refreshes every 5 s
+    const REAL_BUS_LENGTH_M = 12;     // real bus length
+    const MIN_BUS_PIXELS = 18;        // enlarged when zoomed out so buses stay visible
+    const MODEL_YAW_OFFSET_DEG = 0;   // bus drives sideways/backwards? try 90, -90 or 180
+    const SNAP_MAX_M = 30;            // snap buses to a road if one is within this distance
+    const SNAP_MIN_ZOOM = 14;         // road snapping only when zoomed in enough
+    const DEFAULT_CENTER = { lat: 12.9716, lon: 77.5946 }; // used if location is denied
+    /* ============================================ */
+
+    const $ = (id) => document.getElementById(id);
+    const statusEl = $("status");
+
+    /* ---------- Menu drawer ---------- */
+    $("menuBtn").onclick = () => { $("drawer").classList.add("open"); $("overlay").style.display = "block"; };
+    $("overlay").onclick = () => { $("drawer").classList.remove("open"); $("overlay").style.display = "none"; };
+
+    /* ---------- Map ---------- */
+    const map = new maplibregl.Map({
+      container: "map",
+      style: "https://tiles.openfreemap.org/styles/liberty",
+      center: [DEFAULT_CENTER.lon, DEFAULT_CENTER.lat],
+      zoom: 16,
+      pitch: 62,
+      bearing: -15,
+      antialias: true
+    });
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+
+    let busModel = null, renderer, camera, scene;
+    let modelReady = false;
+
+    const fleet = new Map();                 // reg -> bus state
+    let userLoc = null;                      // { lat, lon } real user location
+    let userMarker = null;
+    let radiusM = +$("radius").value;
+    let roadLayerIds = [];
+    let firstFix = true;
+
+    /* ---------- Helpers ---------- */
+    function distM(lat1, lon1, lat2, lon2) {
+      const R = 6371000, toRad = Math.PI / 180;
+      const dLat = (lat2 - lat1) * toRad, dLon = (lon2 - lon1) * toRad;
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(a));
+    }
+    const refPoint = () => userLoc || DEFAULT_CENTER;
+
+    function currentPos(b, nowMs) {
+      const p = Math.min(1, Math.max(0, (nowMs - b.t0) / POLL_MS));
+      return {
+        lat: b.fromLat + (b.toLat - b.fromLat) * p,
+        lon: b.fromLon + (b.toLon - b.fromLon) * p
+      };
+    }
+
+    function bearing(lat1, lon1, lat2, lon2) {
+      const kx = Math.cos(lat1 * Math.PI / 180);
+      const east = (lon2 - lon1) * kx, north = lat2 - lat1;
+      return (Math.atan2(east, north) * 180 / Math.PI + 360) % 360;
+    }
+
+    /* ---------- Road snapping (keeps buses on the road) ---------- */
+    function findRoadLayers() {
+      roadLayerIds = (map.getStyle().layers || [])
+        .filter(l => l["source-layer"] === "transportation" && l.type === "line" &&
+          !/rail|path|pedestrian|footway|ferry|aeroway|transit|casing|steps|cycle/i.test(l.id))
+        .map(l => l.id);
+    }
+
+    function snapToRoad(lat, lon) {
+      if (!roadLayerIds.length || map.getZoom() < SNAP_MIN_ZOOM) return { lat, lon };
+      const pt = map.project([lon, lat]);
+      const feats = map.queryRenderedFeatures(
+        [[pt.x - 16, pt.y - 16], [pt.x + 16, pt.y + 16]],
+        { layers: roadLayerIds }
+      );
+      if (!feats.length) return { lat, lon };
+
+      const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
+      let best = null, bestD = SNAP_MAX_M;
+
+      const testLine = (c) => {
+        for (let i = 0; i < c.length - 1; i++) {
+          const ax = (c[i][0] - lon) * kx,     ay = (c[i][1] - lat) * ky;
+          const bx = (c[i + 1][0] - lon) * kx, by = (c[i + 1][1] - lat) * ky;
+          const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+          const t = len2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
+          const px = ax + t * dx, py = ay + t * dy;
+          const d = Math.hypot(px, py);
+          if (d < bestD) { bestD = d; best = { lat: lat + py / ky, lon: lon + px / kx }; }
+        }
+      };
+
+      for (const f of feats) {
+        const g = f.geometry;
+        if (g.type === "LineString") testLine(g.coordinates);
+        else if (g.type === "MultiLineString") g.coordinates.forEach(testLine);
+      }
+      return best || { lat, lon };
+    }
+
+    /* ---------- Live buses ---------- */
+    function applyNearby() {
+      const ref = refPoint();
+      let count = 0;
+      fleet.forEach(b => {
+        b.near = distM(ref.lat, ref.lon, b.toLat, b.toLon) <= radiusM;
+        if (b.near) count++;
+      });
+      statusEl.textContent =
+        `${count} bus${count === 1 ? "" : "es"} within ${radiusM / 1000} km` +
+        (userLoc ? " of you" : " (location off: showing central Bengaluru)");
+      map.triggerRepaint();
+    }
+
+    async function poll() {
+      if (document.hidden) return;
+      try {
+        const res = await fetch(NOW_URL, { cache: "no-store" });
+        const data = await res.json();
+        const nowMs = performance.now();
+        const ref = refPoint();
+        const seen = new Set();
+
+        // row: [reg, working, lat, lon, heading, speed_mps, fix, kind, ahead]
+        for (const row of data.v) {
+          const [reg, , lat, lon, heading, , , , ahead] = row;
+
+          // Only track buses reasonably close (saves work); keep a margin over the radius
+          if (distM(ref.lat, ref.lon, lat, lon) > radiusM + 1500) continue;
+          seen.add(reg);
+
+          // where the bus will be in ~5 s (offsets are in 1e-5 degrees)
+          let tLat = lat, tLon = lon;
+          if (ahead && ahead.length >= 2) {
+            tLat = lat + ahead[0] * 1e-5;
+            tLon = lon + ahead[1] * 1e-5;
+          }
+          const target = snapToRoad(tLat, tLon);
+
+          let b = fleet.get(reg);
+          if (!b) {
+            const start = snapToRoad(lat, lon);
+            b = { h: heading, fromLat: start.lat, fromLon: start.lon };
+            fleet.set(reg, b);
+          } else {
+            const cur = currentPos(b, nowMs);
+            const jump = Math.abs(cur.lat - lat) + Math.abs(cur.lon - lon);
+            if (jump > 0.004) { b.fromLat = lat; b.fromLon = lon; }
+            else { b.fromLat = cur.lat; b.fromLon = cur.lon; }
+          }
+
+          b.toLat = target.lat;
+          b.toLon = target.lon;
+          b.t0 = nowMs;
+
+          // face the direction of travel (follows the road); else use reported heading
+          const moved = distM(b.fromLat, b.fromLon, b.toLat, b.toLon);
+          b.targetHeading = moved > 2
+            ? bearing(b.fromLat, b.fromLon, b.toLat, b.toLon)
+            : heading;
+        }
+
+        for (const reg of fleet.keys()) if (!seen.has(reg)) fleet.delete(reg);
+        applyNearby();
+      } catch (err) {
+        console.error("Live feed error:", err);
+        statusEl.textContent = "Could not read the live bus feed.";
+      }
+    }
+
+    /* ---------- User location ---------- */
+    function setUser(lat, lon) {
+      userLoc = { lat, lon };
+      if (!userMarker) {
+        const el = document.createElement("div");
+        el.className = "user-dot";
+        userMarker = new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
+      } else {
+        userMarker.setLngLat([lon, lat]);
+      }
+      if (firstFix) {
+        firstFix = false;
+        map.flyTo({ center: [lon, lat], zoom: 16, pitch: 62, duration: 1500 });
+        poll();
+      }
+      applyNearby();
+    }
+
+    function startLocation() {
+      if (!navigator.geolocation) {
+        statusEl.textContent = "Location not supported. Showing central Bengaluru.";
+        return;
+      }
+      navigator.geolocation.watchPosition(
+        (p) => setUser(p.coords.latitude, p.coords.longitude),
+        () => { statusEl.textContent = "Location blocked. Showing central Bengaluru."; },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+      );
+    }
+
+    $("locateBtn").onclick = () => {
+      const p = refPoint();
+      map.flyTo({ center: [p.lon, p.lat], zoom: 16, pitch: 62, duration: 1000 });
+    };
+
+    $("radius").onchange = (e) => {
+      radiusM = +e.target.value;
+      poll();
+    };
+
+    /* ---------- 3D bus layer ---------- */
+    function createBusLayer() {
+      return {
+        id: "three-dimensional-buses",
+        type: "custom",
+        renderingMode: "3d",
+
+        onAdd(mapInstance, gl) {
+          scene = new THREE.Scene();
+          camera = new THREE.Camera();
+
+          scene.add(new THREE.AmbientLight(0xffffff, 1.8));
+          const sun = new THREE.DirectionalLight(0xffffff, 2);
+          sun.position.set(0, -70, 100);
+          scene.add(sun);
+
+          renderer = new THREE.WebGLRenderer({
+            canvas: mapInstance.getCanvas(),
+            context: gl,
+            antialias: true
+          });
+          renderer.autoClear = false;
+
+          new GLTFLoader().load(
+            "./city-transit-bus.glb",
+            (gltf) => {
+              busModel = gltf.scene;
+
+              const box = new THREE.Box3().setFromObject(busModel);
+              const size = new THREE.Vector3(), center = new THREE.Vector3();
+              box.getSize(size); box.getCenter(center);
+
+              const largest = Math.max(size.x, size.y, size.z);
+              if (!largest) { statusEl.textContent = "Bus model has no size."; return; }
+
+              // normalise to length 1, wheels on the ground, centred
+              const f = 1 / largest;
+              busModel.scale.setScalar(f);
+              busModel.position.set(-center.x * f, -box.min.y * f, -center.z * f);
+
+              scene.add(busModel);
+              modelReady = true;
+              mapInstance.triggerRepaint();
+            },
+            undefined,
+            (error) => {
+              console.error("GLB loading error:", error);
+              statusEl.textContent =
+                "Could not load city-transit-bus.glb (put it next to map.html and open via GitHub Pages).";
+            }
+          );
+        },
+
+        render(gl, args) {
+          if (!renderer || !modelReady || !busModel || fleet.size === 0) return;
+
+          const projection = new THREE.Matrix4().fromArray(
+            args.defaultProjectionData.mainMatrix
+          );
+
+          // bus size: real size when close, enlarged when zoomed out
+          const mpp = 156543.03392 *
+            Math.cos(map.getCenter().lat * Math.PI / 180) / Math.pow(2, map.getZoom());
+          const lengthM = Math.max(REAL_BUS_LENGTH_M, MIN_BUS_PIXELS * mpp);
+
+          const bnd = map.getBounds(), pad = 0.01;
+          const west = bnd.getWest() - pad, east = bnd.getEast() + pad;
+          const south = bnd.getSouth() - pad, north = bnd.getNorth() + pad;
+
+          const nowMs = performance.now();
+          renderer.resetState();
+
+          fleet.forEach((b) => {
+            if (!b.near) return;
+
+            const pos = currentPos(b, nowMs);
+            if (pos.lon < west || pos.lon > east || pos.lat < south || pos.lat > north) return;
+
+            // smooth turning
+            const diff = ((b.targetHeading - b.h + 540) % 360) - 180;
+            b.h = (b.h + diff * 0.15 + 360) % 360;
+
+            const merc = maplibregl.MercatorCoordinate.fromLngLat([pos.lon, pos.lat], 0);
+            const s = merc.meterInMercatorCoordinateUnits() * lengthM;
+
+            const translation = new THREE.Matrix4().makeTranslation(merc.x, merc.y, merc.z);
+            const yaw = new THREE.Matrix4().makeRotationZ(
+              THREE.MathUtils.degToRad(b.h + 180 + MODEL_YAW_OFFSET_DEG)
+            );
+            const scale = new THREE.Matrix4().makeScale(s, -s, s);          // Mercator Y points south
+            const toMapUp = new THREE.Matrix4().makeRotationX(Math.PI / 2); // glTF Y-up -> map Z-up
+
+            const modelMatrix = new THREE.Matrix4()
+              .multiplyMatrices(translation, yaw)
+              .multiply(scale)
+              .multiply(toMapUp);
+
+            camera.projectionMatrix.copy(projection).multiply(modelMatrix);
+            renderer.render(scene, camera);
+          });
+
+          renderer.resetState();
+          map.triggerRepaint(); // keep animating
+        }
+      };
+    }
+
+    /* ---------- Start ---------- */
+    map.on("load", () => {
+      findRoadLayers();
+      map.addLayer(createBusLayer());
+      startLocation();
+      poll();
+      setInterval(poll, POLL_MS);
+    });
+
+    map.on("error", (e) => console.error("Map error:", e.error));
+  </script>
+</body>
+</html>
