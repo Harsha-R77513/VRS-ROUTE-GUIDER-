@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bengaluru 3D Bus Map</title>
+  <title>Bengaluru Live 3D Bus Map</title>
 
   <link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
 
@@ -14,17 +14,24 @@
 
     .panel {
       position: absolute; top: 15px; left: 15px; z-index: 10;
-      width: 230px; padding: 15px; border-radius: 12px;
+      width: 250px; padding: 15px; border-radius: 12px;
       background: white; box-shadow: 0 3px 15px rgba(0,0,0,0.25);
     }
     .panel h3 { margin: 0 0 12px; font-size: 17px; }
+    .panel input {
+      width: 100%; padding: 10px; margin-bottom: 8px;
+      border: 1px solid #bbb; border-radius: 7px; font-size: 14px;
+    }
     button {
       width: 100%; padding: 11px; margin-bottom: 8px; border: 0;
       border-radius: 7px; color: white; font-size: 14px; cursor: pointer;
     }
     #showBuses { background: #087f5b; }
     #deleteBuses { background: #d62828; }
+    #showRoute { background: #1c64f2; }
+    #clearRoute { background: #6b7280; }
     #status { margin-top: 5px; font-size: 12px; color: #333; line-height: 1.5; }
+    .credit { margin-top: 8px; font-size: 11px; color: #666; }
   </style>
 
   <script type="importmap">
@@ -36,10 +43,16 @@
   <div id="map"></div>
 
   <div class="panel">
-    <h3>Bengaluru Bus Map</h3>
-    <button id="showBuses">Show Buses</button>
+    <h3>Bengaluru Live Buses</h3>
+    <button id="showBuses">Show Live Buses</button>
     <button id="deleteBuses">Delete Buses</button>
+    <input id="routeInput" placeholder="Route number e.g. 500-D, KIA-8">
+    <button id="showRoute">Show Route</button>
+    <button id="clearRoute">Clear Route</button>
     <div id="status">Loading map...</div>
+    <div class="credit">
+      Data: <a href="https://maps.reclaim.city/bengaluru/" target="_blank">reclaim.city</a> (BMTC)
+    </div>
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
@@ -49,34 +62,209 @@
     import { GLTFLoader } from
       "https://unpkg.com/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
 
-    const status = document.getElementById("status");
+    /* ================= SETTINGS ================= */
+    const NOW_URL = "https://maps.reclaim.city/bengaluru/live/now.json";
+    const API = "https://api.reclaim.city/transit/v1";
+    const POLL_MS = 5000;           // feed refreshes every 5 s
+    const REAL_BUS_LENGTH_M = 12;   // real bus length
+    const MIN_BUS_PIXELS = 18;      // bus is enlarged when zoomed out so it stays visible
+    const MODEL_YAW_OFFSET_DEG = 0; // if bus drives sideways/backwards try 90, -90 or 180
+    /* ============================================ */
 
-    // Real bus is ~12 m long. Made 25 m here so it is easy to see. Change as you like.
-    const BUS_LENGTH_METERS = 25;
+    const status = document.getElementById("status");
 
     const map = new maplibregl.Map({
       container: "map",
       style: "https://tiles.openfreemap.org/styles/liberty",
-      center: [77.6050, 12.9750],
-      zoom: 17.5,          // zoomed in so the bus is actually visible
-      pitch: 60,
-      bearing: -15,
+      center: [77.5946, 12.9716],
+      zoom: 13,
+      pitch: 55,
+      bearing: -10,
       antialias: true
     });
-
     map.addControl(new maplibregl.NavigationControl());
 
-    let busModel = null;
-    let renderer, camera, scene;
-    let buses = [];
+    let busModel = null, renderer, camera, scene;
     let modelReady = false;
 
-    // Demo locations, not live BMTC positions.
-    const busLocations = [
-      { lng: 77.6050, lat: 12.9750, heading: 0 },
-      { lng: 77.6056, lat: 12.9753, heading: 90 },
-      { lng: 77.6044, lat: 12.9747, heading: 180 }
-    ];
+    const fleet = new Map();   // reg -> bus state
+    let routeRegs = null;      // Set of registrations when a route is selected
+    let pollTimer = null;
+    let running = false;
+
+    /* ---------- live data ---------- */
+
+    function currentPos(b, nowMs) {
+      const p = Math.min(1, Math.max(0, (nowMs - b.t0) / POLL_MS));
+      return {
+        lat: b.fromLat + (b.toLat - b.fromLat) * p,
+        lon: b.fromLon + (b.toLon - b.fromLon) * p
+      };
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch(NOW_URL, { cache: "no-store" });
+        const data = await res.json();
+        const nowMs = performance.now();
+        const seen = new Set();
+
+        // row: [reg, working, lat, lon, heading, speed_mps, fix, kind, ahead]
+        for (const row of data.v) {
+          const [reg, , lat, lon, heading, , , , ahead] = row;
+          seen.add(reg);
+
+          // where the bus will be in ~5 s (offsets are in 1e-5 degrees)
+          let toLat = lat, toLon = lon;
+          if (ahead && ahead.length >= 2) {
+            toLat = lat + ahead[0] * 1e-5;
+            toLon = lon + ahead[1] * 1e-5;
+          }
+
+          let b = fleet.get(reg);
+          if (!b) {
+            b = { h: heading, fromLat: lat, fromLon: lon };
+            fleet.set(reg, b);
+          } else {
+            const cur = currentPos(b, nowMs);
+            const jump = Math.abs(cur.lat - lat) + Math.abs(cur.lon - lon);
+            // keep gliding from where it is drawn now; snap if far off
+            b.fromLat = jump > 0.004 ? lat : cur.lat;
+            b.fromLon = jump > 0.004 ? lon : cur.lon;
+          }
+          b.toLat = toLat;
+          b.toLon = toLon;
+          b.t0 = nowMs;
+          b.targetHeading = heading;
+        }
+
+        for (const reg of fleet.keys()) if (!seen.has(reg)) fleet.delete(reg);
+
+        const shown = routeRegs
+          ? [...fleet.keys()].filter(r => routeRegs.has(r)).length
+          : fleet.size;
+        status.textContent =
+          `Live: ${shown} bus(es) shown` +
+          (routeRegs ? ` on this route (of ${fleet.size} tracked).` : ".");
+        map.triggerRepaint();
+      } catch (err) {
+        console.error("Live feed error:", err);
+        status.textContent = "Could not read live bus feed (see console).";
+      }
+    }
+
+    function startLive() {
+      if (running) return;
+      running = true;
+      poll();
+      pollTimer = setInterval(poll, POLL_MS);
+    }
+
+    function stopLive() {
+      running = false;
+      clearInterval(pollTimer);
+      fleet.clear();
+      map.triggerRepaint();
+    }
+
+    /* ---------- route drawing ---------- */
+
+    function toLngLat(s) {
+      if (!s || typeof s !== "object" || Array.isArray(s)) return null;
+      const lat = s.lat ?? s.latitude ?? s.stop_lat;
+      const lon = s.lon ?? s.lng ?? s.longitude ?? s.stop_lon;
+      return (typeof lat === "number" && typeof lon === "number") ? [lon, lat] : null;
+    }
+
+    // Finds arrays of stops (objects with lat/lon) anywhere in the response.
+    function collectStopLists(node, key = "", out = [], onlyStops = true) {
+      if (Array.isArray(node)) {
+        const pts = node.map(toLngLat).filter(Boolean);
+        const keyOk = !onlyStops || /stop/i.test(key);
+        if (keyOk && pts.length >= 2 && pts.length >= node.length * 0.8) {
+          out.push(pts);
+          return out;
+        }
+        node.forEach(n => collectStopLists(n, key, out, onlyStops));
+      } else if (node && typeof node === "object") {
+        for (const [k, v] of Object.entries(node)) collectStopLists(v, k, out, onlyStops);
+      }
+      return out;
+    }
+
+    async function showRoute(routeNo) {
+      status.textContent = `Loading route ${routeNo}...`;
+      try {
+        const q = encodeURIComponent(routeNo);
+        const [routeRes, busRes] = await Promise.allSettled([
+          fetch(`${API}/route?system=bengaluru&route=${q}&limit_stops=300`).then(r => r.json()),
+          fetch(`${API}/buses?system=bengaluru&route=${q}&limit=100`).then(r => r.json())
+        ]);
+
+        const routeData = routeRes.status === "fulfilled" ? routeRes.value : null;
+        const busData = busRes.status === "fulfilled" ? busRes.value : null;
+        console.log("route response:", routeData);
+        console.log("buses response:", busData);
+
+        if (!routeData || routeData.error) {
+          status.textContent = `Route "${routeNo}" not found.`;
+          return;
+        }
+
+        // stops -> lines (one per direction)
+        let lists = collectStopLists(routeData);
+        if (!lists.length) lists = collectStopLists(routeData, "", [], false);
+        if (!lists.length) {
+          status.textContent = "Route found but no stop coordinates in response (see console).";
+          return;
+        }
+
+        map.getSource("route-line").setData({
+          type: "FeatureCollection",
+          features: lists.map(pts => ({
+            type: "Feature",
+            geometry: { type: "LineString", coordinates: pts },
+            properties: {}
+          }))
+        });
+        map.getSource("route-stops").setData({
+          type: "FeatureCollection",
+          features: lists.flat().map(c => ({
+            type: "Feature",
+            geometry: { type: "Point", coordinates: c },
+            properties: {}
+          }))
+        });
+
+        const bounds = new maplibregl.LngLatBounds();
+        lists.flat().forEach(c => bounds.extend(c));
+        map.fitBounds(bounds, { padding: 80, pitch: 45, duration: 1200 });
+
+        // registrations of buses currently on this route
+        const text = JSON.stringify(routeData) + JSON.stringify(busData || {});
+        const regs = new Set(text.match(/KA\d{2}[A-Z]{1,2}\d{4}/g) || []);
+        routeRegs = regs;
+
+        status.textContent =
+          `Route ${routeNo}: ${regs.size} live bus(es) found.` +
+          (running ? "" : " Click Show Live Buses.");
+        map.triggerRepaint();
+      } catch (err) {
+        console.error("Route error:", err);
+        status.textContent = "Could not load the route (see console).";
+      }
+    }
+
+    function clearRoute() {
+      routeRegs = null;
+      const empty = { type: "FeatureCollection", features: [] };
+      map.getSource("route-line").setData(empty);
+      map.getSource("route-stops").setData(empty);
+      status.textContent = running ? "Showing all live buses." : "Route cleared.";
+      map.triggerRepaint();
+    }
+
+    /* ---------- 3D bus layer ---------- */
 
     function createBusLayer() {
       return {
@@ -104,94 +292,117 @@
 
           new GLTFLoader().load(
             "./city-transit-bus.glb",
-
             (gltf) => {
               busModel = gltf.scene;
 
-              const bounds = new THREE.Box3().setFromObject(busModel);
+              const box = new THREE.Box3().setFromObject(busModel);
               const size = new THREE.Vector3();
               const center = new THREE.Vector3();
-              bounds.getSize(size);
-              bounds.getCenter(center);
+              box.getSize(size);
+              box.getCenter(center);
 
               const largest = Math.max(size.x, size.y, size.z);
               if (!largest) {
-                status.textContent = "Error: Bus model has no dimensions.";
+                status.textContent = "Error: bus model has no size.";
                 return;
               }
 
-              // Model is normalised to 1 unit = 1 metre.
-              const factor = BUS_LENGTH_METERS / largest;
-              busModel.scale.setScalar(factor);
-              // Centre horizontally, sit the wheels on the ground (not half underground).
-              busModel.position.set(
-                -center.x * factor,
-                -bounds.min.y * factor,
-                -center.z * factor
-              );
+              // normalise to length 1, wheels on ground, centred
+              const f = 1 / largest;
+              busModel.scale.setScalar(f);
+              busModel.position.set(-center.x * f, -box.min.y * f, -center.z * f);
 
+              scene.add(busModel);
               modelReady = true;
-              status.textContent = "3D bus model loaded. Click Show Buses.";
+              status.textContent = "Bus model loaded. Click Show Live Buses.";
               mapInstance.triggerRepaint();
             },
             undefined,
             (error) => {
               console.error("GLB loading error:", error);
               status.textContent =
-                "Could not load city-transit-bus.glb. Open this page through GitHub Pages or a local server (not by double-clicking the file).";
+                "Could not load city-transit-bus.glb. Open via GitHub Pages or a local server.";
             }
           );
         },
 
         render(gl, args) {
-          if (!renderer || !modelReady || !busModel) return;
+          if (!renderer || !modelReady || !busModel || fleet.size === 0) return;
 
           const projection = new THREE.Matrix4().fromArray(
             args.defaultProjectionData.mainMatrix
           );
 
+          // bus size: real size when close, enlarged when zoomed out
+          const mpp = 156543.03392 *
+            Math.cos(map.getCenter().lat * Math.PI / 180) / Math.pow(2, map.getZoom());
+          const lengthM = Math.max(REAL_BUS_LENGTH_M, MIN_BUS_PIXELS * mpp);
+
+          const bnd = map.getBounds();
+          const pad = 0.01;
+          const west = bnd.getWest() - pad, east = bnd.getEast() + pad;
+          const south = bnd.getSouth() - pad, north = bnd.getNorth() + pad;
+
+          const nowMs = performance.now();
           renderer.resetState();
 
-          buses.forEach((bus) => {
-            const mercator = maplibregl.MercatorCoordinate.fromLngLat(
-              [bus.lng, bus.lat], 0
+          fleet.forEach((b, reg) => {
+            if (routeRegs && !routeRegs.has(reg)) return;
+
+            const pos = currentPos(b, nowMs);
+            if (pos.lon < west || pos.lon > east || pos.lat < south || pos.lat > north) return;
+
+            // smooth turning
+            const diff = ((b.targetHeading - b.h + 540) % 360) - 180;
+            b.h = (b.h + diff * 0.15 + 360) % 360;
+
+            const merc = maplibregl.MercatorCoordinate.fromLngLat([pos.lon, pos.lat], 0);
+            const s = merc.meterInMercatorCoordinateUnits() * lengthM;
+
+            const translation = new THREE.Matrix4().makeTranslation(merc.x, merc.y, merc.z);
+            const yaw = new THREE.Matrix4().makeRotationZ(
+              THREE.MathUtils.degToRad(b.h + 180 + MODEL_YAW_OFFSET_DEG)
             );
-            const s = mercator.meterInMercatorCoordinateUnits();
+            const scale = new THREE.Matrix4().makeScale(s, -s, s); // Mercator Y points south
+            const toMapUp = new THREE.Matrix4().makeRotationX(Math.PI / 2); // glTF Y-up -> map Z-up
 
-            const translation = new THREE.Matrix4()
-              .makeTranslation(mercator.x, mercator.y, mercator.z);
-
-            const heading = new THREE.Matrix4()
-              .makeRotationZ(THREE.MathUtils.degToRad(-bus.heading));
-
-            // Y must be negative: Mercator Y points south.
-            const scale = new THREE.Matrix4().makeScale(s, -s, s);
-
-            // glTF is Y-up, map is Z-up.
-            const rotateToMap = new THREE.Matrix4().makeRotationX(Math.PI / 2);
-
-            // Order matters: translate * heading * scale * rotate
             const modelMatrix = new THREE.Matrix4()
-              .multiplyMatrices(translation, heading)
+              .multiplyMatrices(translation, yaw)
               .multiply(scale)
-              .multiply(rotateToMap);
+              .multiply(toMapUp);
 
             camera.projectionMatrix.copy(projection).multiply(modelMatrix);
-
-            const modelCopy = busModel.clone(true);
-            scene.add(modelCopy);
             renderer.render(scene, camera);
-            scene.remove(modelCopy);
           });
 
           renderer.resetState();
+          map.triggerRepaint(); // keep animating
         }
       };
     }
 
+    /* ---------- map setup & buttons ---------- */
+
     map.on("load", () => {
-      status.textContent = "Map loaded. Preparing 3D bus...";
-      map.addLayer(createBusLayer());   // (Liberty style already has 3D buildings)
+      const empty = { type: "FeatureCollection", features: [] };
+
+      map.addSource("route-line", { type: "geojson", data: empty });
+      map.addSource("route-stops", { type: "geojson", data: empty });
+
+      map.addLayer({
+        id: "route-line", type: "line", source: "route-line",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#1c64f2", "line-width": 5, "line-opacity": 0.85 }
+      });
+      map.addLayer({
+        id: "route-stops", type: "circle", source: "route-stops",
+        paint: {
+          "circle-radius": 4, "circle-color": "#ffffff",
+          "circle-stroke-color": "#1c64f2", "circle-stroke-width": 2
+        }
+      });
+
+      map.addLayer(createBusLayer()); // buses drawn on top
     });
 
     document.getElementById("showBuses").addEventListener("click", () => {
@@ -199,17 +410,24 @@
         status.textContent = "Please wait for the bus model to load.";
         return;
       }
-      buses = [...busLocations];
-      status.textContent = "Showing 3 stationary demo buses.";
-      map.flyTo({ center: [77.6050, 12.9750], zoom: 18, pitch: 60 });
-      map.triggerRepaint();
+      status.textContent = "Fetching live buses...";
+      startLive();
     });
 
     document.getElementById("deleteBuses").addEventListener("click", () => {
-      buses = [];
-      status.textContent = "All demo buses deleted.";
-      map.triggerRepaint();
+      stopLive();
+      status.textContent = "Live buses removed.";
     });
+
+    document.getElementById("showRoute").addEventListener("click", () => {
+      const r = document.getElementById("routeInput").value.trim();
+      if (r) showRoute(r);
+    });
+    document.getElementById("routeInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") document.getElementById("showRoute").click();
+    });
+
+    document.getElementById("clearRoute").addEventListener("click", clearRoute);
 
     map.on("error", (e) => console.error("Map error:", e.error));
   </script>
