@@ -2,166 +2,501 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bengaluru Live Map</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bengaluru 3D Live Map</title>
 
-    <link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
 
-    <script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
 
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+body {
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+    background: #101820;
+}
 
-        body {
-            font-family: Arial, sans-serif;
-            background: #101820;
-            overflow: hidden;
-        }
+#map {
+    width: 100%;
+    height: 100vh;
+}
 
-        #map {
-            width: 100%;
-            height: 100vh;
-        }
+.header {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    z-index: 10;
+    background: rgba(15, 25, 35, 0.92);
+    color: white;
+    padding: 14px 18px;
+    border-radius: 12px;
+    backdrop-filter: blur(10px);
+}
 
-        .header {
-            position: absolute;
-            top: 15px;
-            left: 15px;
-            z-index: 10;
-            background: rgba(15, 25, 35, 0.9);
-            color: white;
-            padding: 14px 20px;
-            border-radius: 12px;
-            backdrop-filter: blur(10px);
-        }
+.header h2 {
+    font-size: 18px;
+}
 
-        .header h2 {
-            font-size: 19px;
-        }
+.header p {
+    font-size: 12px;
+    color: #b6c8d8;
+    margin-top: 6px;
+}
 
-        .header p {
-            font-size: 12px;
-            color: #9db4c8;
-            margin-top: 5px;
-        }
-    </style>
+#busStatus {
+    color: #75e6a5;
+    margin-top: 8px;
+}
+
+</style>
 </head>
 
 <body>
 
-    <div class="header">
-        <h2>📍 Bengaluru Map</h2>
-        <p>3D Map • Current Location</p>
-    </div>
+<div class="header">
+    <h2>🚌 Bengaluru 3D Map</h2>
+    <p>BMTC Live Bus Tracking</p>
+    <p id="busStatus">Loading 3D bus model...</p>
+</div>
 
-    <div id="map"></div>
+<div id="map"></div>
 
-    <script>
+<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
 
-        // Create Bengaluru 3D map
+<script type="module">
 
-        const map = new maplibregl.Map({
-            container: 'map',
+import * as THREE from
+'https://unpkg.com/three@0.180.0/build/three.module.js';
 
-            style: 'https://tiles.openfreemap.org/styles/liberty',
+import { GLTFLoader } from
+'https://unpkg.com/three@0.180.0/examples/jsm/loaders/GLTFLoader.js';
 
-            center: [77.5946, 12.9716],
 
-            zoom: 13,
+// ===================================
+// 1. SETTINGS
+// ===================================
 
-            pitch: 55,
+const BUS_MODEL = './city-transit-bus.glb';
 
-            bearing: -15,
+const BUS_API =
+'https://maps.reclaim.city/bengaluru/rt/vehicle_positions.json';
 
-            maxPitch: 85,
+const UPDATE_INTERVAL = 15000;
 
-            antialias: true
-        });
+// Adjust if your GLB points backwards.
+const MODEL_FORWARD_OFFSET_DEG = 0;
 
-        // Zoom and rotation controls
 
-        map.addControl(
-            new maplibregl.NavigationControl(),
-            'top-right'
+// ===================================
+// 2. CREATE BENGALURU MAP
+// ===================================
+
+const map = new maplibregl.Map({
+
+    container: 'map',
+
+    style: 'https://tiles.openfreemap.org/styles/liberty',
+
+    center: [77.5946, 12.9716],
+
+    zoom: 13,
+
+    pitch: 60,
+
+    bearing: -15,
+
+    maxPitch: 85,
+
+    antialias: true
+
+});
+
+map.addControl(
+    new maplibregl.NavigationControl(),
+    'top-right'
+);
+
+map.addControl(
+    new maplibregl.GeolocateControl({
+
+        positionOptions: {
+            enableHighAccuracy: true
+        },
+
+        trackUserLocation: true,
+
+        showUserHeading: true
+
+    }),
+    'top-right'
+);
+
+
+// ===================================
+// 3. THREE.JS 3D BUS SYSTEM
+// ===================================
+
+let renderer;
+let camera;
+let scene;
+let busTemplate;
+
+const busObjects = new Map();
+
+const statusElement =
+document.getElementById('busStatus');
+
+const loader = new GLTFLoader();
+
+
+// Load your GLB model
+
+loader.load(
+
+    BUS_MODEL,
+
+    (gltf) => {
+
+        busTemplate = gltf.scene;
+
+        // Calculate model size
+
+        const box = new THREE.Box3()
+            .setFromObject(busTemplate);
+
+        const size = new THREE.Vector3();
+
+        box.getSize(size);
+
+        const largestDimension = Math.max(
+            size.x,
+            size.y,
+            size.z
         );
 
-        // Current location tracking
+        // Normalize bus model to approximately 12 metres
 
-        map.addControl(
-            new maplibregl.GeolocateControl({
-                positionOptions: {
-                    enableHighAccuracy: true
-                },
-                trackUserLocation: true,
-                showUserHeading: true
-            }),
-            'top-right'
-        );
+        const modelScale = 12 / largestDimension;
 
-        // Add 3D buildings
+        busTemplate.scale.setScalar(modelScale);
 
-        map.on('load', () => {
+        // Convert normal GLB Y-up orientation
+        // to map Z-up orientation
 
-            const sources = map.getStyle().sources;
+        busTemplate.rotation.x = Math.PI / 2;
 
-            const sourceId = Object.keys(sources).find(
-                id => sources[id].type === 'vector'
-            );
+        // Add lighting-friendly material settings
 
-            if (!sourceId) return;
+        busTemplate.traverse((child) => {
 
-            const layers = map.getStyle().layers;
+            if (child.isMesh) {
 
-            const labelLayer = layers.find(
-                layer =>
-                    layer.type === 'symbol' &&
-                    layer.layout &&
-                    layer.layout['text-field']
-            );
+                child.castShadow = true;
 
-            map.addLayer({
-                id: '3d-buildings',
-                source: sourceId,
-                'source-layer': 'building',
-                type: 'fill-extrusion',
-                minzoom: 14,
+                child.receiveShadow = true;
 
-                filter: [
-                    '!=',
-                    ['get', 'hide_3d'],
-                    true
-                ],
-
-                paint: {
-                    'fill-extrusion-color': '#9aabbc',
-
-                    'fill-extrusion-height': [
-                        'interpolate',
-                        ['linear'],
-                        ['zoom'],
-                        14, 0,
-                        16, ['coalesce', ['get', 'render_height'], 10]
-                    ],
-
-                    'fill-extrusion-base': [
-                        'coalesce',
-                        ['get', 'render_min_height'],
-                        0
-                    ],
-
-                    'fill-extrusion-opacity': 0.85
-                }
-
-            }, labelLayer ? labelLayer.id : undefined);
+            }
 
         });
 
-    </script>
+        statusElement.textContent =
+            '3D bus model loaded. Connecting to BMTC...';
+
+        // Add 3D layer when map is ready
+
+        if (map.loaded()) {
+            addBusLayer();
+        } else {
+            map.once('load', addBusLayer);
+        }
+
+    },
+
+    undefined,
+
+    (error) => {
+
+        console.error('GLB loading error:', error);
+
+        statusElement.textContent =
+            'Could not load GLB. Check the filename.';
+
+    }
+
+);
+
+
+// ===================================
+// 4. ADD 3D CUSTOM MAP LAYER
+// ===================================
+
+function addBusLayer() {
+
+    const busLayer = {
+
+        id: 'bmtc-3d-buses',
+
+        type: 'custom',
+
+        renderingMode: '3d',
+
+        onAdd: function(mapInstance, gl) {
+
+            scene = new THREE.Scene();
+
+            camera = new THREE.Camera();
+
+            const ambientLight =
+                new THREE.AmbientLight(0xffffff, 2);
+
+            scene.add(ambientLight);
+
+            const sunLight =
+                new THREE.DirectionalLight(0xffffff, 2);
+
+            sunLight.position.set(0, -70, 100);
+
+            scene.add(sunLight);
+
+            renderer = new THREE.WebGLRenderer({
+
+                canvas: mapInstance.getCanvas(),
+
+                context: gl,
+
+                antialias: true
+
+            });
+
+            renderer.autoClear = false;
+
+            startBusUpdates();
+
+        },
+
+        render: function(gl, matrix) {
+
+            if (!renderer || !camera) return;
+
+            camera.projectionMatrix =
+                new THREE.Matrix4().fromArray(matrix);
+
+            camera.projectionMatrixInverse
+                .copy(camera.projectionMatrix)
+                .invert();
+
+            renderer.resetState();
+
+            renderer.render(scene, camera);
+
+            map.triggerRepaint();
+
+        }
+
+    };
+
+    map.addLayer(busLayer);
+
+}
+
+
+// ===================================
+// 5. CREATE BUS OBJECT
+// ===================================
+
+function createBus(busId) {
+
+    const group = new THREE.Group();
+
+    const model = busTemplate.clone(true);
+
+    group.add(model);
+
+    scene.add(group);
+
+    busObjects.set(busId, group);
+
+    return group;
+
+}
+
+
+// ===================================
+// 6. POSITION AND ROTATE BUSES
+// ===================================
+
+function updateBusPosition(
+    busId,
+    longitude,
+    latitude,
+    bearing
+) {
+
+    let bus = busObjects.get(busId);
+
+    if (!bus) {
+
+        bus = createBus(busId);
+
+    }
+
+    const position =
+        maplibregl.MercatorCoordinate.fromLngLat(
+            [longitude, latitude],
+            0
+        );
+
+    const meterScale =
+        position.meterInMercatorCoordinateUnits();
+
+    bus.position.set(
+        position.x,
+        position.y,
+        position.z
+    );
+
+    bus.scale.setScalar(meterScale);
+
+    // Bearing: 0 = north, 90 = east
+
+    const direction =
+        Number(bearing) || 0;
+
+    bus.rotation.z =
+        THREE.MathUtils.degToRad(
+            direction - 90 + MODEL_FORWARD_OFFSET_DEG
+        );
+
+}
+
+
+// ===================================
+// 7. GET REAL BMTC BUS POSITIONS
+// ===================================
+
+async function fetchBmtcBuses() {
+
+    try {
+
+        const response = await fetch(
+            BUS_API + '?_=' + Date.now(),
+            { cache: 'no-store' }
+        );
+
+        if (!response.ok) {
+            throw new Error('BMTC feed unavailable');
+        }
+
+        const data = await response.json();
+
+        if (!data.entity) {
+            throw new Error('Invalid BMTC feed format');
+        }
+
+        let activeBuses = 0;
+
+        const receivedIds = new Set();
+
+        data.entity.forEach((entity) => {
+
+            const vehicle = entity.vehicle;
+
+            if (!vehicle || !vehicle.position) {
+                return;
+            }
+
+            const latitude =
+                Number(vehicle.position.latitude);
+
+            const longitude =
+                Number(vehicle.position.longitude);
+
+            const bearing =
+                Number(vehicle.position.bearing || 0);
+
+            const busId =
+                vehicle.vehicle?.id ||
+                vehicle.vehicle?.label ||
+                entity.id;
+
+            if (
+                !busId ||
+                !Number.isFinite(latitude) ||
+                !Number.isFinite(longitude) ||
+                latitude < 12.7 ||
+                latitude > 13.2 ||
+                longitude < 77.3 ||
+                longitude > 77.9
+            ) {
+                return;
+            }
+
+            receivedIds.add(String(busId));
+
+            updateBusPosition(
+                String(busId),
+                longitude,
+                latitude,
+                bearing
+            );
+
+            activeBuses++;
+
+        });
+
+        // Remove buses no longer in the latest feed
+
+        for (const [id, bus] of busObjects) {
+
+            if (!receivedIds.has(id)) {
+
+                scene.remove(bus);
+
+                busObjects.delete(id);
+
+            }
+
+        }
+
+        statusElement.textContent =
+            activeBuses +
+            ' BMTC buses received • Refreshing every 15 seconds';
+
+    }
+
+    catch (error) {
+
+        console.error('BMTC API error:', error);
+
+        statusElement.textContent =
+            'BMTC live feed unavailable. Retrying...';
+
+    }
+
+}
+
+
+// ===================================
+// 8. AUTOMATIC LIVE UPDATES
+// ===================================
+
+function startBusUpdates() {
+
+    fetchBmtcBuses();
+
+    setInterval(
+        fetchBmtcBuses,
+        UPDATE_INTERVAL
+    );
+
+}
+
+</script>
 
 </body>
 </html>
