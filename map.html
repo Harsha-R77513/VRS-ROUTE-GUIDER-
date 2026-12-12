@@ -123,9 +123,9 @@
         Show buses within
         <select id="radius">
           <option value="1000">1 km</option>
-          <option value="2000" selected>2 km</option>
+          <option value="2000">2 km</option>
           <option value="3000">3 km</option>
-          <option value="5000">5 km</option>
+          <option value="5000" selected>5 km</option>
         </select>
         <div class="credit">
           Live data:
@@ -188,6 +188,7 @@
     const SNAP_MAX_M = 30;            // snap buses to a road if one is within this distance
     const SNAP_MIN_ZOOM = 14;         // road snapping only when zoomed in enough
     const DEFAULT_CENTER = { lat: 12.9716, lon: 77.5946 }; // used if location is denied
+    const CORS_PROXY = "";            // optional, e.g. "https://your-worker.workers.dev/?url="
     /* ============================================ */
 
     const $ = (id) => document.getElementById(id);
@@ -283,7 +284,91 @@
       return best || { lat, lon };
     }
 
-    /* ---------- Live buses ---------- */
+    /* ---------- Live feed (tries several sources until one works) ---------- */
+    const inBengaluru = (lat, lon) => lat > 11 && lat < 14.5 && lon > 76 && lon < 78.5;
+
+    // Source 1: estimated positions, with the next ~5 s ahead
+    function parseNow(data) {
+      return (data.v || []).map(r => ({
+        reg: r[0], lat: r[2], lon: r[3], heading: r[4] || 0, speed: r[5] || 0, ahead: r[8]
+      }));
+    }
+
+    // Source 2 and 4: GTFS-Realtime style JSON (or any JSON with lat/lon objects)
+    function parseGeneric(data) {
+      const out = [];
+      (function walk(n) {
+        if (Array.isArray(n)) return n.forEach(walk);
+        if (!n || typeof n !== "object") return;
+        const pos = n.position || n;
+        const lat = pos.latitude ?? pos.lat;
+        const lon = pos.longitude ?? pos.lon ?? pos.lng;
+        if (typeof lat === "number" && typeof lon === "number") {
+          const veh = (n.vehicle && n.vehicle.vehicle) || n.vehicle || n;
+          const reg = String(
+            veh.licensePlate || veh.license_plate || veh.label || veh.id ||
+            n.reg || n.registration || n.id || ("bus" + out.length)
+          );
+          out.push({
+            reg, lat, lon,
+            heading: pos.bearing ?? pos.heading ?? n.heading ?? 0,
+            speed: pos.speed ?? n.speed_mps ?? n.speed ?? 0,
+            ahead: null
+          });
+          return;
+        }
+        Object.values(n).forEach(walk);
+      })(data);
+      return out;
+    }
+
+    // Source 3: the map's own rows: [reg, working, lat, lon, bearing, ...]
+    function parseRows(data) {
+      const rows = Array.isArray(data) ? data : (data.v || data.vehicles || []);
+      return rows.filter(Array.isArray).map(r => ({
+        reg: r[0], lat: r[2], lon: r[3], heading: r[4] || 0, speed: 0, ahead: null
+      }));
+    }
+
+    const SOURCES = [
+      { name: "now.json", url: () => NOW_URL, parse: parseNow },
+      { name: "gtfs-rt json",
+        url: () => "https://maps.reclaim.city/bengaluru/rt/vehicle_positions.json", parse: parseGeneric },
+      { name: "vehicles.json",
+        url: () => "https://maps.reclaim.city/bengaluru/live/vehicles.json", parse: parseRows },
+      { name: "api",
+        url: () => {
+          const r = refPoint();
+          return `https://api.reclaim.city/transit/v1/buses?system=bengaluru&lat=${r.lat}&lon=${r.lon}&radius_m=5000&limit=100`;
+        }, parse: parseGeneric }
+    ];
+    let activeSource = 0;
+
+    async function fetchBuses() {
+      for (let k = 0; k < SOURCES.length; k++) {
+        const i = (activeSource + k) % SOURCES.length;
+        const s = SOURCES[i];
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 8000);
+          const url = CORS_PROXY ? CORS_PROXY + encodeURIComponent(s.url()) : s.url();
+          const res = await fetch(url, { cache: "no-store", signal: ctrl.signal });
+          clearTimeout(timer);
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const list = s.parse(await res.json())
+            .filter(b => b.reg && typeof b.lat === "number" && typeof b.lon === "number" &&
+                         inBengaluru(b.lat, b.lon));
+          if (!list.length) throw new Error("no buses in response");
+          if (activeSource !== i) console.log("Using live source:", s.name);
+          activeSource = i;
+          return list;
+        } catch (err) {
+          console.warn(`Live source "${s.name}" failed:`, err.message || err);
+        }
+      }
+      return null;
+    }
+
     function applyNearby() {
       const ref = refPoint();
       let count = 0;
@@ -299,58 +384,58 @@
 
     async function poll() {
       if (document.hidden) return;
-      try {
-        const res = await fetch(NOW_URL, { cache: "no-store" });
-        const data = await res.json();
-        const nowMs = performance.now();
-        const ref = refPoint();
-        const seen = new Set();
+      const list = await fetchBuses();
+      if (!list) {
+        statusEl.textContent = "Live bus feed is blocked or offline (press F12 and check the Console).";
+        return;
+      }
 
-        // row: [reg, working, lat, lon, heading, speed_mps, fix, kind, ahead]
-        for (const row of data.v) {
-          const [reg, , lat, lon, heading, , , , ahead] = row;
+      const nowMs = performance.now();
+      const ref = refPoint();
+      const seen = new Set();
 
-          // Only track buses reasonably close (saves work); keep a margin over the radius
-          if (distM(ref.lat, ref.lon, lat, lon) > radiusM + 1500) continue;
-          seen.add(reg);
+      for (const { reg, lat, lon, heading, speed, ahead } of list) {
+        // keep buses reasonably close (small margin over the radius)
+        if (distM(ref.lat, ref.lon, lat, lon) > radiusM + 1500) continue;
+        seen.add(reg);
 
-          // where the bus will be in ~5 s (offsets are in 1e-5 degrees)
-          let tLat = lat, tLon = lon;
-          if (ahead && ahead.length >= 2) {
-            tLat = lat + ahead[0] * 1e-5;
-            tLon = lon + ahead[1] * 1e-5;
-          }
-          const target = snapToRoad(tLat, tLon);
+        // where the bus will be in ~5 s
+        let tLat = lat, tLon = lon;
+        if (ahead && ahead.length >= 2) {
+          tLat = lat + ahead[0] * 1e-5;                  // offsets are in 1e-5 degrees
+          tLon = lon + ahead[1] * 1e-5;
+        } else if (speed > 0.5) {
+          const d = speed * (POLL_MS / 1000);            // metres travelled
+          const h = heading * Math.PI / 180;
+          tLat = lat + (d * Math.cos(h)) / 110540;
+          tLon = lon + (d * Math.sin(h)) / (111320 * Math.cos(lat * Math.PI / 180));
+        }
+        const target = snapToRoad(tLat, tLon);
 
-          let b = fleet.get(reg);
-          if (!b) {
-            const start = snapToRoad(lat, lon);
-            b = { h: heading, fromLat: start.lat, fromLon: start.lon };
-            fleet.set(reg, b);
-          } else {
-            const cur = currentPos(b, nowMs);
-            const jump = Math.abs(cur.lat - lat) + Math.abs(cur.lon - lon);
-            if (jump > 0.004) { b.fromLat = lat; b.fromLon = lon; }
-            else { b.fromLat = cur.lat; b.fromLon = cur.lon; }
-          }
-
-          b.toLat = target.lat;
-          b.toLon = target.lon;
-          b.t0 = nowMs;
-
-          // face the direction of travel (follows the road); else use reported heading
-          const moved = distM(b.fromLat, b.fromLon, b.toLat, b.toLon);
-          b.targetHeading = moved > 2
-            ? bearing(b.fromLat, b.fromLon, b.toLat, b.toLon)
-            : heading;
+        let b = fleet.get(reg);
+        if (!b) {
+          const start = snapToRoad(lat, lon);
+          b = { h: heading, fromLat: start.lat, fromLon: start.lon };
+          fleet.set(reg, b);
+        } else {
+          const cur = currentPos(b, nowMs);
+          const jump = Math.abs(cur.lat - lat) + Math.abs(cur.lon - lon);
+          if (jump > 0.004) { b.fromLat = lat; b.fromLon = lon; }
+          else { b.fromLat = cur.lat; b.fromLon = cur.lon; }
         }
 
-        for (const reg of fleet.keys()) if (!seen.has(reg)) fleet.delete(reg);
-        applyNearby();
-      } catch (err) {
-        console.error("Live feed error:", err);
-        statusEl.textContent = "Could not read the live bus feed.";
+        b.toLat = target.lat;
+        b.toLon = target.lon;
+        b.t0 = nowMs;
+
+        const moved = distM(b.fromLat, b.fromLon, b.toLat, b.toLon);
+        b.targetHeading = moved > 2
+          ? bearing(b.fromLat, b.fromLon, b.toLat, b.toLon)
+          : heading;
       }
+
+      for (const reg of fleet.keys()) if (!seen.has(reg)) fleet.delete(reg);
+      applyNearby();
     }
 
     /* ---------- User location ---------- */
