@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,82 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bengaluru 3D Bus Map</title>
 
-  <link
-    href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css"
-    rel="stylesheet"
-  >
+  <link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      overflow: hidden;
-    }
-
-    #map {
-      width: 100vw;
-      height: 100vh;
-    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; overflow: hidden; }
+    #map { width: 100vw; height: 100vh; }
 
     .panel {
-      position: absolute;
-      top: 15px;
-      left: 15px;
-      z-index: 10;
-      width: 220px;
-      padding: 15px;
-      border-radius: 12px;
-      background: white;
-      box-shadow: 0 3px 15px rgba(0,0,0,0.25);
+      position: absolute; top: 15px; left: 15px; z-index: 10;
+      width: 230px; padding: 15px; border-radius: 12px;
+      background: white; box-shadow: 0 3px 15px rgba(0,0,0,0.25);
     }
-
-    .panel h3 {
-      margin: 0 0 12px;
-      font-size: 17px;
-    }
-
+    .panel h3 { margin: 0 0 12px; font-size: 17px; }
     button {
-      width: 100%;
-      padding: 11px;
-      margin-bottom: 8px;
-      border: 0;
-      border-radius: 7px;
-      color: white;
-      font-size: 14px;
-      cursor: pointer;
+      width: 100%; padding: 11px; margin-bottom: 8px; border: 0;
+      border-radius: 7px; color: white; font-size: 14px; cursor: pointer;
     }
-
-    #showBuses {
-      background: #087f5b;
-    }
-
-    #deleteBuses {
-      background: #d62828;
-    }
-
-    #status {
-      margin-top: 5px;
-      font-size: 12px;
-      color: #333;
-      line-height: 1.5;
-    }
+    #showBuses { background: #087f5b; }
+    #deleteBuses { background: #d62828; }
+    #status { margin-top: 5px; font-size: 12px; color: #333; line-height: 1.5; }
   </style>
 
   <script type="importmap">
-  {
-    "imports": {
-      "three": "https://unpkg.com/three@0.180.0/build/three.module.js"
-    }
-  }
+  { "imports": { "three": "https://unpkg.com/three@0.180.0/build/three.module.js" } }
   </script>
 </head>
 
 <body>
-
   <div id="map"></div>
 
   <div class="panel">
@@ -100,35 +51,31 @@
 
     const status = document.getElementById("status");
 
+    // Real bus is ~12 m long. Made 25 m here so it is easy to see. Change as you like.
+    const BUS_LENGTH_METERS = 25;
+
     const map = new maplibregl.Map({
       container: "map",
       style: "https://tiles.openfreemap.org/styles/liberty",
       center: [77.6050, 12.9750],
-      zoom: 14,
+      zoom: 17.5,          // zoomed in so the bus is actually visible
       pitch: 60,
       bearing: -15,
       antialias: true
     });
 
     map.addControl(new maplibregl.NavigationControl());
-    map.addControl(new maplibregl.GeolocateControl({
-      positionOptions: { enableHighAccuracy: true },
-      trackUserLocation: true
-    }));
 
     let busModel = null;
-    let busLayer = null;
-    let renderer = null;
-    let camera = null;
-    let scene = null;
+    let renderer, camera, scene;
     let buses = [];
     let modelReady = false;
 
-    // These are demonstration locations, not live BMTC positions.
+    // Demo locations, not live BMTC positions.
     const busLocations = [
       { lng: 77.6050, lat: 12.9750, heading: 0 },
-      { lng: 77.6060, lat: 12.9755, heading: 90 },
-      { lng: 77.6040, lat: 12.9745, heading: 180 }
+      { lng: 77.6056, lat: 12.9753, heading: 90 },
+      { lng: 77.6044, lat: 12.9747, heading: 180 }
     ];
 
     function createBusLayer() {
@@ -139,78 +86,59 @@
 
         onAdd(mapInstance, gl) {
           scene = new THREE.Scene();
-
           camera = new THREE.Camera();
 
-          scene.add(
-            new THREE.AmbientLight(0xffffff, 1.8)
-          );
-
-          const sunlight = new THREE.DirectionalLight(
-            0xffffff,
-            2
-          );
-
-          sunlight.position.set(0, -70, 100);
-          scene.add(sunlight);
+          scene.add(new THREE.AmbientLight(0xffffff, 1.8));
+          const sun = new THREE.DirectionalLight(0xffffff, 2);
+          sun.position.set(0, -70, 100);
+          scene.add(sun);
 
           renderer = new THREE.WebGLRenderer({
             canvas: mapInstance.getCanvas(),
             context: gl,
             antialias: true
           });
-
           renderer.autoClear = false;
-
-          const loader = new GLTFLoader();
 
           status.textContent = "Loading 3D bus model...";
 
-          loader.load(
+          new GLTFLoader().load(
             "./city-transit-bus.glb",
 
             (gltf) => {
               busModel = gltf.scene;
 
-              // Find the model dimensions and normalize its size.
               const bounds = new THREE.Box3().setFromObject(busModel);
               const size = new THREE.Vector3();
               const center = new THREE.Vector3();
-
               bounds.getSize(size);
               bounds.getCenter(center);
 
-              const largestDimension = Math.max(
-                size.x, size.y, size.z
-              );
-
-              if (!largestDimension) {
+              const largest = Math.max(size.x, size.y, size.z);
+              if (!largest) {
                 status.textContent = "Error: Bus model has no dimensions.";
                 return;
               }
 
-              const factor = 10 / largestDimension;
-
+              // Model is normalised to 1 unit = 1 metre.
+              const factor = BUS_LENGTH_METERS / largest;
+              busModel.scale.setScalar(factor);
+              // Centre horizontally, sit the wheels on the ground (not half underground).
               busModel.position.set(
                 -center.x * factor,
-                -center.y * factor,
+                -bounds.min.y * factor,
                 -center.z * factor
               );
 
-              busModel.scale.setScalar(factor);
-
               modelReady = true;
               status.textContent = "3D bus model loaded. Click Show Buses.";
-
               mapInstance.triggerRepaint();
             },
-
             undefined,
-
             (error) => {
               console.error("GLB loading error:", error);
               status.textContent =
-                "Could not load GLB. Check the filename and repository.";
+                "Could not load city-transit-bus.glb. Open this page through GitHub Pages or a local server (not by double-clicking the file).";
             }
           );
         },
@@ -225,48 +153,32 @@
           renderer.resetState();
 
           buses.forEach((bus) => {
-            const mercator =
-              maplibregl.MercatorCoordinate.fromLngLat(
-                [bus.lng, bus.lat],
-                0
-              );
-
-            const meterScale =
-              mercator.meterInMercatorCoordinateUnits();
+            const mercator = maplibregl.MercatorCoordinate.fromLngLat(
+              [bus.lng, bus.lat], 0
+            );
+            const s = mercator.meterInMercatorCoordinateUnits();
 
             const translation = new THREE.Matrix4()
-              .makeTranslation(
-                mercator.x,
-                mercator.y,
-                mercator.z
-              );
-
-            const rotateToMap = new THREE.Matrix4()
-              .makeRotationX(Math.PI / 2);
+              .makeTranslation(mercator.x, mercator.y, mercator.z);
 
             const heading = new THREE.Matrix4()
-              .makeRotationZ(
-                THREE.MathUtils.degToRad(bus.heading)
-              );
+              .makeRotationZ(THREE.MathUtils.degToRad(-bus.heading));
 
-            const scale = new THREE.Matrix4()
-              .makeScale(
-                meterScale,
-                meterScale,
-                meterScale
-              );
+            // Y must be negative: Mercator Y points south.
+            const scale = new THREE.Matrix4().makeScale(s, -s, s);
 
+            // glTF is Y-up, map is Z-up.
+            const rotateToMap = new THREE.Matrix4().makeRotationX(Math.PI / 2);
+
+            // Order matters: translate * heading * scale * rotate
             const modelMatrix = new THREE.Matrix4()
               .multiplyMatrices(translation, heading)
-              .multiply(rotateToMap)
-              .multiply(scale);
+              .multiply(scale)
+              .multiply(rotateToMap);
 
-            camera.projectionMatrix
-              .copy(projection)
-              .multiply(modelMatrix);
+            camera.projectionMatrix.copy(projection).multiply(modelMatrix);
 
             const modelCopy = busModel.clone(true);
-
             scene.add(modelCopy);
             renderer.render(scene, camera);
             scene.remove(modelCopy);
@@ -279,73 +191,27 @@
 
     map.on("load", () => {
       status.textContent = "Map loaded. Preparing 3D bus...";
-
-      // Add 3D buildings.
-      const layers = map.getStyle().layers || [];
-
-      const labelLayer = layers.find(
-        layer => layer.type === "symbol"
-      );
-
-      const buildingSource = map.getSource("openfreemap");
-
-      if (buildingSource) {
-        map.addLayer({
-          id: "3d-buildings",
-          source: "openfreemap",
-          "source-layer": "building",
-          type: "fill-extrusion",
-          minzoom: 13,
-          paint: {
-            "fill-extrusion-color": "#b8c5d6",
-            "fill-extrusion-height": [
-              "coalesce",
-              ["get", "render_height"],
-              10
-            ],
-            "fill-extrusion-base": [
-              "coalesce",
-              ["get", "render_min_height"],
-              0
-            ],
-            "fill-extrusion-opacity": 0.75
-          }
-        }, labelLayer?.id);
-      }
-
-      busLayer = createBusLayer();
-      map.addLayer(busLayer);
+      map.addLayer(createBusLayer());   // (Liberty style already has 3D buildings)
     });
 
-    document.getElementById("showBuses").addEventListener(
-      "click",
-      () => {
-        if (!modelReady) {
-          status.textContent = "Please wait for the bus model to load.";
-          return;
-        }
-
-        buses = [...busLocations];
-
-        status.textContent = "Showing 3 stationary demo buses.";
-        map.triggerRepaint();
+    document.getElementById("showBuses").addEventListener("click", () => {
+      if (!modelReady) {
+        status.textContent = "Please wait for the bus model to load.";
+        return;
       }
-    );
-
-    document.getElementById("deleteBuses").addEventListener(
-      "click",
-      () => {
-        buses = [];
-
-        status.textContent = "All demo buses deleted.";
-        map.triggerRepaint();
-      }
-    );
-
-    map.on("error", (event) => {
-      console.error("Map error:", event.error);
+      buses = [...busLocations];
+      status.textContent = "Showing 3 stationary demo buses.";
+      map.flyTo({ center: [77.6050, 12.9750], zoom: 18, pitch: 60 });
+      map.triggerRepaint();
     });
+
+    document.getElementById("deleteBuses").addEventListener("click", () => {
+      buses = [];
+      status.textContent = "All demo buses deleted.";
+      map.triggerRepaint();
+    });
+
+    map.on("error", (e) => console.error("Map error:", e.error));
   </script>
-
 </body>
 </html>
