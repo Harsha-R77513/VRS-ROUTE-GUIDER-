@@ -5,16 +5,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Bengaluru 3D Live Bus Map</title>
+<title>Bengaluru 3D Bus Map</title>
 
-<link
-  href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css"
-  rel="stylesheet"
-/>
+<link rel="stylesheet"
+href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
 
 <script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
 
-<!-- FIX: Tell the browser where the Three.js module is -->
 <script type="importmap">
 {
   "imports": {
@@ -30,17 +27,14 @@
     box-sizing: border-box;
 }
 
-html, body {
-    width: 100%;
-    height: 100%;
+body {
     overflow: hidden;
     font-family: Arial, sans-serif;
-    background: #101820;
 }
 
 #map {
     width: 100%;
-    height: 100%;
+    height: 100vh;
 }
 
 .header {
@@ -48,13 +42,11 @@ html, body {
     top: 15px;
     left: 15px;
     z-index: 10;
-    padding: 15px 19px;
-    border-radius: 13px;
+    background: rgba(15,25,35,0.94);
     color: white;
-    background: rgba(15, 25, 35, 0.93);
+    padding: 16px;
+    border-radius: 13px;
     backdrop-filter: blur(12px);
-    box-shadow: 0 5px 25px rgba(0,0,0,0.3);
-    max-width: calc(100% - 30px);
 }
 
 .header h2 {
@@ -67,36 +59,22 @@ html, body {
     color: #b9cbd9;
 }
 
-#busStatus {
-    color: #76e6a4;
+#status {
+    color: #75e6a5;
 }
-
-#errorStatus {
-    color: #ff9c9c;
-    display: none;
-}
-
 </style>
 </head>
 
 <body>
 
 <div class="header">
-
     <h2>🚌 Bengaluru 3D Map</h2>
-
-    <p>BMTC Live Bus Tracking</p>
-
-    <p id="modelStatus">Loading 3D bus model...</p>
-
-    <p id="busStatus">Waiting for BMTC data...</p>
-
-    <p id="errorStatus"></p>
-
+    <p>BMTC Bus Tracking</p>
+    <p id="status">Loading buses...</p>
+    <p>Demo buses – not live GPS</p>
 </div>
 
 <div id="map"></div>
-
 
 <script type="module">
 
@@ -106,52 +84,18 @@ import { GLTFLoader } from
 'https://unpkg.com/three@0.180.0/examples/jsm/loaders/GLTFLoader.js';
 
 
-// ======================================
-// 1. CONFIGURATION
-// ======================================
+// =================================
+// 1. SETTINGS
+// =================================
 
-const BUS_MODEL = './city-transit-bus.glb';
+const MODEL_URL = './city-transit-bus.glb';
 
-const BUS_API =
-'https://maps.reclaim.city/bengaluru/rt/vehicle_positions.json';
-
-const UPDATE_INTERVAL = 15000;
-
-// Change this if your model faces the wrong direction.
-const MODEL_FORWARD_OFFSET_DEG = 0;
+const status = document.getElementById('status');
 
 
-// ======================================
-// 2. HTML STATUS
-// ======================================
-
-const modelStatus =
-document.getElementById('modelStatus');
-
-const busStatus =
-document.getElementById('busStatus');
-
-const errorStatus =
-document.getElementById('errorStatus');
-
-function showError(message) {
-
-    errorStatus.style.display = 'block';
-    errorStatus.textContent = message;
-
-}
-
-function clearError() {
-
-    errorStatus.style.display = 'none';
-    errorStatus.textContent = '';
-
-}
-
-
-// ======================================
-// 3. CREATE MAP
-// ======================================
+// =================================
+// 2. CREATE MAP
+// =================================
 
 const map = new maplibregl.Map({
 
@@ -159,9 +103,9 @@ const map = new maplibregl.Map({
 
     style: 'https://tiles.openfreemap.org/styles/liberty',
 
-    center: [77.5946, 12.9716],
+    center: [77.6050, 12.9750],
 
-    zoom: 13,
+    zoom: 14,
 
     pitch: 60,
 
@@ -180,58 +124,83 @@ map.addControl(
 
 map.addControl(
     new maplibregl.GeolocateControl({
-
         positionOptions: {
             enableHighAccuracy: true
         },
-
         trackUserLocation: true,
-
         showUserHeading: true
-
     }),
     'top-right'
 );
 
 
-// ======================================
-// 4. THREE.JS VARIABLES
-// ======================================
+// =================================
+// 3. THREE.JS VARIABLES
+// =================================
 
-let renderer = null;
-let camera = null;
-let scene = null;
+let scene;
+let camera;
+let renderer;
 
-let busTemplate = null;
-
-let busLayerAdded = false;
-let layerReady = false;
-
-const busObjects = new Map();
+let modelTemplate = null;
+let layerAdded = false;
 
 
-// ======================================
+// =================================
+// 4. DEMO BUS LOCATIONS
+// =================================
+
+// Approximate sample positions around central Bengaluru.
+// These are not actual BMTC bus locations.
+
+const demoBuses = [
+
+    {
+        id: 'DEMO-01',
+        longitude: 77.6050,
+        latitude: 12.9750,
+        bearing: 90
+    },
+
+    {
+        id: 'DEMO-02',
+        longitude: 77.6000,
+        latitude: 12.9820,
+        bearing: 180
+    },
+
+    {
+        id: 'DEMO-03',
+        longitude: 77.6070,
+        latitude: 12.9675,
+        bearing: 0
+    }
+
+];
+
+
+// =================================
 // 5. LOAD GLB MODEL
-// ======================================
+// =================================
 
 const loader = new GLTFLoader();
 
 loader.load(
 
-    BUS_MODEL,
+    MODEL_URL,
 
     function(gltf) {
 
-        busTemplate = gltf.scene;
+        modelTemplate = gltf.scene;
 
-        // Calculate original model dimensions
+        // Normalize model size
 
-        const box = new THREE.Box3()
-            .setFromObject(busTemplate);
+        const originalBox = new THREE.Box3()
+            .setFromObject(modelTemplate);
 
         const size = new THREE.Vector3();
 
-        box.getSize(size);
+        originalBox.getSize(size);
 
         const largest = Math.max(
             size.x,
@@ -240,92 +209,68 @@ loader.load(
         );
 
         if (!Number.isFinite(largest) || largest <= 0) {
-
-            showError('Invalid GLB model dimensions.');
+            status.textContent = 'Invalid bus model';
             return;
-
         }
 
-        // Normalize the model to approximately 12 metres
+        modelTemplate.scale.setScalar(12 / largest);
 
-        busTemplate.scale.setScalar(12 / largest);
+        // Convert Y-up model to Z-up map coordinates
 
-        // Put the model's bottom at ground level
+        modelTemplate.rotation.x = Math.PI / 2;
 
-        const normalizedBox = new THREE.Box3()
-            .setFromObject(busTemplate);
+        // Put the bus bottom at ground level
 
-        busTemplate.position.y -= normalizedBox.min.y;
+        const rotatedBox = new THREE.Box3()
+            .setFromObject(modelTemplate);
 
-        busTemplate.traverse(function(child) {
+        modelTemplate.position.z -= rotatedBox.min.z;
+
+        modelTemplate.traverse(child => {
 
             if (child.isMesh) {
-
                 child.castShadow = true;
                 child.receiveShadow = true;
-
             }
 
         });
 
-        modelStatus.textContent = '3D bus model loaded ✓';
+        status.textContent = '3D model loaded ✓';
 
-        clearError();
-
-        tryStartTracking();
+        tryAddBusLayer();
 
     },
 
-    function(progress) {
-
-        if (progress.total > 0) {
-
-            const percent = Math.round(
-                progress.loaded / progress.total * 100
-            );
-
-            modelStatus.textContent =
-                'Loading 3D bus model... ' + percent + '%';
-
-        }
-
-    },
+    undefined,
 
     function(error) {
 
-        console.error('GLB ERROR:', error);
+        console.error('GLB error:', error);
 
-        modelStatus.textContent =
-            '3D bus model failed to load';
-
-        showError(
-            'Check city-transit-bus.glb filename and file location.'
-        );
+        status.textContent = 'GLB loading failed';
 
     }
 
 );
 
 
-// ======================================
-// 6. MAP LOAD
-// ======================================
+// =================================
+// 6. MAP READY
+// =================================
 
 map.on('load', function() {
 
-    // Add 3D buildings
-
     try {
 
-        const style = map.getStyle();
+        const sources = map.getStyle().sources;
 
-        const sourceId = Object.keys(style.sources).find(
-            id => style.sources[id].type === 'vector'
+        const sourceId = Object.keys(sources).find(
+            id => sources[id].type === 'vector'
         );
 
         if (sourceId) {
 
-            const labelLayer = style.layers.find(
+            const labelLayer = map.getStyle().layers.find(
                 layer =>
                     layer.type === 'symbol' &&
                     layer.layout &&
@@ -334,7 +279,7 @@ map.on('load', function() {
 
             map.addLayer({
 
-                id: 'bengaluru-3d-buildings',
+                id: 'bengaluru-buildings-3d',
 
                 source: sourceId,
 
@@ -373,30 +318,30 @@ map.on('load', function() {
 
     } catch(error) {
 
-        console.warn('Building layer error:', error);
+        console.warn('Building error:', error);
 
     }
 
-    tryStartTracking();
+    tryAddBusLayer();
 
 });
 
 
-// ======================================
-// 7. START WHEN BOTH ARE READY
-// ======================================
+// =================================
+// 7. ADD 3D BUS LAYER
+// =================================
 
-function tryStartTracking() {
+function tryAddBusLayer() {
 
-    if (!map.loaded() || !busTemplate || busLayerAdded) {
+    if (!map.loaded() || !modelTemplate || layerAdded) {
         return;
     }
 
-    busLayerAdded = true;
+    layerAdded = true;
 
     map.addLayer({
 
-        id: 'bmtc-3d-buses',
+        id: 'stationary-3d-buses',
 
         type: 'custom',
 
@@ -415,14 +360,14 @@ function tryStartTracking() {
 
             scene.add(ambient);
 
-            const directional = new THREE.DirectionalLight(
+            const sun = new THREE.DirectionalLight(
                 0xffffff,
                 2
             );
 
-            directional.position.set(-50, -50, 100);
+            sun.position.set(-50, -50, 100);
 
-            scene.add(directional);
+            scene.add(sun);
 
             renderer = new THREE.WebGLRenderer({
 
@@ -436,27 +381,16 @@ function tryStartTracking() {
 
             renderer.autoClear = false;
 
-            layerReady = true;
+            addDemoBuses();
 
-            modelStatus.textContent =
-                '3D bus model ready ✓';
-
-            fetchBmtcBuses();
-
-            setInterval(
-                fetchBmtcBuses,
-                UPDATE_INTERVAL
-            );
+            status.textContent =
+                demoBuses.length + ' demo buses displayed ✓';
 
         },
 
         render: function(gl, args) {
 
-            if (!renderer || !camera || !scene) {
-                return;
-            }
-
-            // Use MapLibre's actual map projection matrix
+            if (!renderer || !camera) return;
 
             camera.projectionMatrix.fromArray(
                 args.defaultProjectionData.mainMatrix
@@ -477,249 +411,63 @@ function tryStartTracking() {
 }
 
 
-// ======================================
-// 8. CREATE 3D BUS
-// ======================================
+// =================================
+// 8. ADD STATIONARY BUSES
+// =================================
 
-function createBus(busId) {
+function addDemoBuses() {
 
-    const group = new THREE.Group();
+    demoBuses.forEach(busData => {
 
-    const model = busTemplate.clone(true);
+        const bus = new THREE.Group();
 
-    group.add(model);
+        const model = modelTemplate.clone(true);
 
-    scene.add(group);
+        bus.add(model);
 
-    busObjects.set(busId, group);
+        const position =
+            maplibregl.MercatorCoordinate.fromLngLat(
+                [
+                    busData.longitude,
+                    busData.latitude
+                ],
+                0
+            );
 
-    return group;
+        const meterScale =
+            position.meterInMercatorCoordinateUnits();
 
-}
-
-
-// ======================================
-// 9. UPDATE BUS POSITION
-// ======================================
-
-function updateBusPosition(
-    busId,
-    longitude,
-    latitude,
-    bearing
-) {
-
-    let bus = busObjects.get(busId);
-
-    if (!bus) {
-
-        bus = createBus(busId);
-
-    }
-
-    const position =
-        maplibregl.MercatorCoordinate.fromLngLat(
-            [longitude, latitude],
-            0
+        bus.position.set(
+            position.x,
+            position.y,
+            position.z
         );
 
-    const meterScale =
-        position.meterInMercatorCoordinateUnits();
+        bus.scale.setScalar(meterScale);
 
-    // GPS location
+        // Approximate direction for demo display
 
-    bus.position.set(
-        position.x,
-        position.y,
-        position.z
-    );
+        bus.rotation.z =
+            THREE.MathUtils.degToRad(
+                -90 - busData.bearing
+            );
 
-    // Real-world bus size converted to map units
+        scene.add(bus);
 
-    bus.scale.setScalar(meterScale);
-
-    // Rotate using GPS direction
-
-    const angle =
-        Number(bearing) * Math.PI / 180;
-
-    const direction =
-        -Math.PI / 2 - angle;
-
-    bus.rotation.z =
-        direction +
-        MODEL_FORWARD_OFFSET_DEG * Math.PI / 180;
+    });
 
 }
 
 
-// ======================================
-// 10. FETCH REAL BMTC GPS DATA
-// ======================================
+// =================================
+// 9. MAP ERROR HANDLING
+// =================================
 
-let fetching = false;
+map.on('error', function(event) {
 
-async function fetchBmtcBuses() {
+    console.warn('Map error:', event.error);
 
-    if (fetching || !layerReady) {
-        return;
-    }
-
-    fetching = true;
-
-    try {
-
-        const response = await fetch(
-
-            BUS_API + '?_=' + Date.now(),
-
-            {
-                cache: 'no-store'
-            }
-
-        );
-
-        if (!response.ok) {
-
-            throw new Error(
-                'BMTC server returned HTTP ' + response.status
-            );
-
-        }
-
-        const data = await response.json();
-
-        if (!Array.isArray(data.entity)) {
-
-            throw new Error(
-                'Unexpected BMTC feed format'
-            );
-
-        }
-
-        let activeBuses = 0;
-
-        const receivedIds = new Set();
-
-        for (const entity of data.entity) {
-
-            const vehicle = entity.vehicle;
-
-            if (!vehicle || !vehicle.position) {
-                continue;
-            }
-
-            const latitude =
-                Number(vehicle.position.latitude);
-
-            const longitude =
-                Number(vehicle.position.longitude);
-
-            const bearing =
-                Number(vehicle.position.bearing || 0);
-
-            const busId = String(
-
-                vehicle.vehicle?.id ||
-                vehicle.vehicle?.label ||
-                entity.id ||
-                ''
-
-            );
-
-            if (
-
-                !busId ||
-
-                !Number.isFinite(latitude) ||
-
-                !Number.isFinite(longitude) ||
-
-                latitude < 12.7 ||
-
-                latitude > 13.2 ||
-
-                longitude < 77.3 ||
-
-                longitude > 77.9
-
-            ) {
-
-                continue;
-
-            }
-
-            receivedIds.add(busId);
-
-            updateBusPosition(
-
-                busId,
-
-                longitude,
-
-                latitude,
-
-                bearing
-
-            );
-
-            activeBuses++;
-
-        }
-
-        // Remove old buses only after a valid feed response
-
-        for (const [id, bus] of busObjects) {
-
-            if (!receivedIds.has(id)) {
-
-                scene.remove(bus);
-
-                busObjects.delete(id);
-
-            }
-
-        }
-
-        busStatus.textContent =
-
-            activeBuses +
-            ' buses received • Refresh: 15 seconds';
-
-        if (activeBuses === 0) {
-
-            showError(
-                'Feed responded, but no valid bus positions were found.'
-            );
-
-        } else {
-
-            clearError();
-
-        }
-
-        map.triggerRepaint();
-
-    }
-
-    catch(error) {
-
-        console.error('BMTC FEED ERROR:', error);
-
-        busStatus.textContent =
-            'Unable to retrieve live bus positions';
-
-        showError(error.message);
-
-    }
-
-    finally {
-
-        fetching = false;
-
-    }
-
-}
+});
 
 </script>
 
