@@ -30,6 +30,7 @@ href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
 body {
     overflow: hidden;
     font-family: Arial, sans-serif;
+    background: #101820;
 }
 
 #map {
@@ -70,8 +71,8 @@ body {
 <div class="header">
     <h2>🚌 Bengaluru 3D Map</h2>
     <p>BMTC Bus Tracking</p>
-    <p id="status">Loading buses...</p>
-    <p>Demo buses – not live GPS</p>
+    <p id="status">Loading 3D buses...</p>
+    <p>Demo buses • Not live GPS</p>
 </div>
 
 <div id="map"></div>
@@ -84,18 +85,18 @@ import { GLTFLoader } from
 'https://unpkg.com/three@0.180.0/examples/jsm/loaders/GLTFLoader.js';
 
 
-// =================================
+// =====================================
 // 1. SETTINGS
-// =================================
+// =====================================
 
 const MODEL_URL = './city-transit-bus.glb';
 
 const status = document.getElementById('status');
 
 
-// =================================
-// 2. CREATE MAP
-// =================================
+// =====================================
+// 2. MAP
+// =====================================
 
 const map = new maplibregl.Map({
 
@@ -105,7 +106,7 @@ const map = new maplibregl.Map({
 
     center: [77.6050, 12.9750],
 
-    zoom: 14,
+    zoom: 16,
 
     pitch: 60,
 
@@ -134,54 +135,53 @@ map.addControl(
 );
 
 
-// =================================
-// 3. THREE.JS VARIABLES
-// =================================
-
-let scene;
-let camera;
-let renderer;
-
-let modelTemplate = null;
-let layerAdded = false;
-
-
-// =================================
-// 4. DEMO BUS LOCATIONS
-// =================================
-
-// Approximate sample positions around central Bengaluru.
-// These are not actual BMTC bus locations.
+// =====================================
+// 3. DEMO BUS LOCATIONS
+// =====================================
 
 const demoBuses = [
 
     {
         id: 'DEMO-01',
-        longitude: 77.6050,
-        latitude: 12.9750,
+        lng: 77.6050,
+        lat: 12.9750,
         bearing: 90
     },
 
     {
         id: 'DEMO-02',
-        longitude: 77.6000,
-        latitude: 12.9820,
+        lng: 77.6060,
+        lat: 12.9755,
         bearing: 180
     },
 
     {
         id: 'DEMO-03',
-        longitude: 77.6070,
-        latitude: 12.9675,
+        lng: 77.6040,
+        lat: 12.9745,
         bearing: 0
     }
 
 ];
 
 
-// =================================
+// =====================================
+// 4. THREE.JS VARIABLES
+// =====================================
+
+let scene;
+let camera;
+let renderer;
+
+let busTemplate = null;
+let busLayerAdded = false;
+
+const busGroups = [];
+
+
+// =====================================
 // 5. LOAD GLB MODEL
-// =================================
+// =====================================
 
 const loader = new GLTFLoader();
 
@@ -191,16 +191,16 @@ loader.load(
 
     function(gltf) {
 
-        modelTemplate = gltf.scene;
+        busTemplate = gltf.scene;
 
-        // Normalize model size
+        // Set model size
 
-        const originalBox = new THREE.Box3()
-            .setFromObject(modelTemplate);
+        const initialBox = new THREE.Box3()
+            .setFromObject(busTemplate);
 
         const size = new THREE.Vector3();
 
-        originalBox.getSize(size);
+        initialBox.getSize(size);
 
         const largest = Math.max(
             size.x,
@@ -209,35 +209,37 @@ loader.load(
         );
 
         if (!Number.isFinite(largest) || largest <= 0) {
-            status.textContent = 'Invalid bus model';
+            status.textContent = 'Invalid GLB model';
             return;
         }
 
-        modelTemplate.scale.setScalar(12 / largest);
+        // Approximately 12 metres long/wide/high
+        // depending on model proportions
 
-        // Convert Y-up model to Z-up map coordinates
+        busTemplate.scale.setScalar(12 / largest);
 
-        modelTemplate.rotation.x = Math.PI / 2;
+        // Convert Y-up GLB to Z-up map coordinates
 
-        // Put the bus bottom at ground level
+        busTemplate.rotation.x = Math.PI / 2;
 
-        const rotatedBox = new THREE.Box3()
-            .setFromObject(modelTemplate);
+        // Center model horizontally and place it on ground
 
-        modelTemplate.position.z -= rotatedBox.min.z;
+        const box = new THREE.Box3()
+            .setFromObject(busTemplate);
 
-        modelTemplate.traverse(child => {
+        const center = new THREE.Vector3();
 
-            if (child.isMesh) {
-                child.castShadow = true;
-                child.receiveShadow = true;
-            }
+        box.getCenter(center);
 
-        });
+        busTemplate.position.x -= center.x;
+        busTemplate.position.y -= center.y;
+        busTemplate.position.z -= box.min.z;
 
-        status.textContent = '3D model loaded ✓';
+        busTemplate.updateMatrixWorld(true);
 
-        tryAddBusLayer();
+        status.textContent = 'GLB loaded ✓';
+
+        tryCreateLayer();
 
     },
 
@@ -245,7 +247,7 @@ loader.load(
 
     function(error) {
 
-        console.error('GLB error:', error);
+        console.error('GLB ERROR:', error);
 
         status.textContent = 'GLB loading failed';
 
@@ -254,11 +256,13 @@ loader.load(
 );
 
 
-// =================================
-// 6. MAP READY
-// =================================
+// =====================================
+// 6. MAP LOAD
+// =====================================
 
 map.on('load', function() {
+
+    // 3D buildings
 
     try {
 
@@ -279,7 +283,7 @@ map.on('load', function() {
 
             map.addLayer({
 
-                id: 'bengaluru-buildings-3d',
+                id: '3d-buildings',
 
                 source: sourceId,
 
@@ -318,30 +322,30 @@ map.on('load', function() {
 
     } catch(error) {
 
-        console.warn('Building error:', error);
+        console.warn('Building layer:', error);
 
     }
 
-    tryAddBusLayer();
+    tryCreateLayer();
 
 });
 
 
-// =================================
-// 7. ADD 3D BUS LAYER
-// =================================
+// =====================================
+// 7. CREATE CUSTOM 3D LAYER
+// =====================================
 
-function tryAddBusLayer() {
+function tryCreateLayer() {
 
-    if (!map.loaded() || !modelTemplate || layerAdded) {
+    if (!map.loaded() || !busTemplate || busLayerAdded) {
         return;
     }
 
-    layerAdded = true;
+    busLayerAdded = true;
 
-    map.addLayer({
+    const busLayer = {
 
-        id: 'stationary-3d-buses',
+        id: 'bmtc-demo-3d',
 
         type: 'custom',
 
@@ -360,14 +364,14 @@ function tryAddBusLayer() {
 
             scene.add(ambient);
 
-            const sun = new THREE.DirectionalLight(
+            const sunlight = new THREE.DirectionalLight(
                 0xffffff,
                 2
             );
 
-            sun.position.set(-50, -50, 100);
+            sunlight.position.set(-50, -50, 100);
 
-            scene.add(sun);
+            scene.add(sunlight);
 
             renderer = new THREE.WebGLRenderer({
 
@@ -381,20 +385,27 @@ function tryAddBusLayer() {
 
             renderer.autoClear = false;
 
-            addDemoBuses();
+            createDemoBuses();
 
             status.textContent =
-                demoBuses.length + ' demo buses displayed ✓';
+                '3D buses displayed: ' + demoBuses.length;
+
+            map.triggerRepaint();
 
         },
 
         render: function(gl, args) {
 
-            if (!renderer || !camera) return;
+            if (!renderer || !camera || !scene) {
+                return;
+            }
 
-            camera.projectionMatrix.fromArray(
-                args.defaultProjectionData.mainMatrix
-            );
+            // MapLibre projection matrix
+
+            const matrix =
+                args.defaultProjectionData.mainMatrix;
+
+            camera.projectionMatrix.fromArray(matrix);
 
             camera.projectionMatrixInverse
                 .copy(camera.projectionMatrix)
@@ -406,62 +417,69 @@ function tryAddBusLayer() {
 
         }
 
-    });
+    };
+
+    map.addLayer(busLayer);
 
 }
 
 
-// =================================
-// 8. ADD STATIONARY BUSES
-// =================================
+// =====================================
+// 8. CREATE 3D BUSES
+// =====================================
 
-function addDemoBuses() {
+function createDemoBuses() {
 
-    demoBuses.forEach(busData => {
+    demoBuses.forEach(function(data) {
 
-        const bus = new THREE.Group();
+        const busGroup = new THREE.Group();
 
-        const model = modelTemplate.clone(true);
+        const model = busTemplate.clone(true);
 
-        bus.add(model);
+        busGroup.add(model);
+
+        // Convert longitude and latitude to map coordinates
 
         const position =
             maplibregl.MercatorCoordinate.fromLngLat(
-                [
-                    busData.longitude,
-                    busData.latitude
-                ],
+                [data.lng, data.lat],
                 0
             );
 
         const meterScale =
             position.meterInMercatorCoordinateUnits();
 
-        bus.position.set(
+        // Position bus
+
+        busGroup.position.set(
             position.x,
             position.y,
             position.z
         );
 
-        bus.scale.setScalar(meterScale);
+        // Scale bus to real-world dimensions
 
-        // Approximate direction for demo display
+        busGroup.scale.setScalar(meterScale);
 
-        bus.rotation.z =
+        // Approximate heading
+
+        busGroup.rotation.z =
             THREE.MathUtils.degToRad(
-                -90 - busData.bearing
+                -90 - data.bearing
             );
 
-        scene.add(bus);
+        scene.add(busGroup);
+
+        busGroups.push(busGroup);
 
     });
 
 }
 
 
-// =================================
-// 9. MAP ERROR HANDLING
-// =================================
+// =====================================
+// 9. ERROR HANDLING
+// =====================================
 
 map.on('error', function(event) {
 
