@@ -85,7 +85,7 @@
     .tag.walk { background: #e6eaf1; color: #44536b; }
     .leg small { color: var(--muted); }
     .note { font-size: 13px; color: var(--muted); padding: 6px 2px; line-height: 1.5; }
-    .error { color: #b42318; background: #fef3f2; padding: 12px; border-radius: 10px; font-size: 14px; }
+    .error { color: #b42318; background: #fef3f2; padding: 12px; border-radius: 10px; font-size: 14px; line-height: 1.5; }
 
     .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 40; }
     .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 260px; background: #fff; z-index: 50; transform: translateX(100%); transition: transform .25s ease; padding: 24px 18px; box-shadow: -8px 0 30px rgba(0,0,0,.2); }
@@ -215,7 +215,7 @@
   </nav>
 
   <script type="module">
-    import { API, esc, getJSON, loadVehInfo, getVehInfo, routeOf, getTripBuses } from "./common.js";
+    import { API, esc, getJSON, loadVehInfo, getVehInfo, routeOf, getTripBuses, proxyReady } from "./common.js";
 
     const RECENT_KEY = "vrs_recent";
     const MAX_RECENT = 8;
@@ -349,8 +349,9 @@
       const items = t.buses.slice(0, 20);
 
       if (!items.length) {
-        $("live").innerHTML =
-          `<div class="note">No live bus is coming on this route right now. Buses going the opposite way, or that already passed your stop, are hidden.</div>`;
+        $("live").innerHTML = proxyReady()
+          ? `<div class="note">No live bus is coming on this route right now. Buses going the opposite way, or that already passed your stop, are hidden.</div>`
+          : `<div class="error">Live bus data is blocked by the browser. Set <b>CORS_PROXY</b> in <b>common.js</b> to your Cloudflare worker address.</div>`;
         return;
       }
 
