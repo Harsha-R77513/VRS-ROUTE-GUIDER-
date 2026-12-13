@@ -19,7 +19,6 @@
       position: relative; padding-bottom: 90px; box-shadow: 0 0 40px rgba(0,0,0,.08);
     }
 
-    /* ---------- Header ---------- */
     .hero {
       background:
         radial-gradient(circle at 85% 20%, rgba(80,120,190,.25), transparent 45%),
@@ -29,18 +28,11 @@
     .topbar { display: flex; align-items: center; justify-content: space-between; }
     .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; }
     .brand span { font-size: 21px; font-weight: 800; letter-spacing: .3px; }
-    .menu-btn {
-      width: 42px; height: 42px; border-radius: 10px; border: 0;
-      background: rgba(255,255,255,.12); cursor: pointer; display: grid; place-items: center;
-    }
+    .menu-btn { width: 42px; height: 42px; border-radius: 10px; border: 0; background: rgba(255,255,255,.12); cursor: pointer; display: grid; place-items: center; }
     .hero h1 { font-size: 22px; margin: 26px 0 4px; font-weight: 700; }
     .hero p { margin: 0; color: #b8c4d6; font-size: 15px; }
 
-    /* ---------- Search card ---------- */
-    .card {
-      position: relative; margin: -62px 16px 0; background: #fff; border-radius: 18px;
-      padding: 18px 16px 16px; box-shadow: 0 10px 30px rgba(15,27,45,.15);
-    }
+    .card { position: relative; margin: -62px 16px 0; background: #fff; border-radius: 18px; padding: 18px 16px 16px; box-shadow: 0 10px 30px rgba(15,27,45,.15); }
     .fields { position: relative; padding-left: 28px; padding-right: 36px; }
     .rail { position: absolute; left: 4px; top: 40px; bottom: 40px; border-left: 2px dashed #c3ccd9; }
     .dot { position: absolute; left: -3px; width: 14px; height: 14px; border-radius: 50%; }
@@ -51,35 +43,18 @@
     .field label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
     .input-wrap { position: relative; }
     .input-wrap > svg.lead { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); }
-    .input-wrap input {
-      width: 100%; height: 48px; padding: 0 44px 0 40px; border: 1.5px solid var(--line);
-      border-radius: 10px; font-size: 15px; color: var(--text); background: #fff; outline: none;
-    }
+    .input-wrap input { width: 100%; height: 48px; padding: 0 44px 0 40px; border: 1.5px solid var(--line); border-radius: 10px; font-size: 15px; color: var(--text); background: #fff; outline: none; }
     .input-wrap input:focus { border-color: var(--blue); }
-    .locate-btn {
-      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-      width: 36px; height: 36px; border: 0; background: transparent; cursor: pointer;
-      display: grid; place-items: center;
-    }
+    .locate-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
     .swap-btn { position: absolute; right: -2px; top: 82px; width: 36px; height: 36px; border: 0; background: transparent; cursor: pointer; }
 
-    .suggest {
-      position: absolute; left: 0; right: 0; top: 100%; z-index: 20; background: #fff;
-      border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12);
-      max-height: 220px; overflow-y: auto; display: none;
-    }
+    .suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); max-height: 220px; overflow-y: auto; display: none; }
     .suggest div { padding: 11px 14px; font-size: 14px; cursor: pointer; }
     .suggest div:hover { background: #eef3ff; }
 
-    .find-btn {
-      width: 100%; height: 52px; border: 0; border-radius: 12px; background: var(--blue);
-      color: #fff; font-size: 17px; font-weight: 600; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; gap: 10px;
-      box-shadow: 0 6px 16px rgba(37,99,255,.35);
-    }
+    .find-btn { width: 100%; height: 52px; border: 0; border-radius: 12px; background: var(--blue); color: #fff; font-size: 17px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 6px 16px rgba(37,99,255,.35); }
     .find-btn:disabled { opacity: .7; cursor: wait; }
 
-    /* ---------- Sections ---------- */
     .section { padding: 22px 18px 0; }
     .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .section-head h2 { margin: 0; font-size: 18px; }
@@ -94,21 +69,14 @@
     .recent-del { border: 0; background: none; color: #9aa7ba; font-size: 20px; cursor: pointer; padding: 4px 8px; }
     .empty { text-align: center; color: var(--muted); padding: 40px 10px; font-size: 14px; line-height: 1.6; }
 
-    /* ---------- Live buses & results ---------- */
-    .bus-card {
-      display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 10px;
-      border: 1px solid var(--line); border-radius: 14px; cursor: pointer; background: #fff;
-    }
+    .bus-card { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; background: #fff; }
     .bus-card:active { background: #f1f5ff; }
     .bus-main { flex: 1; min-width: 0; font-size: 15px; }
-    .bus-main small { color: var(--muted); font-size: 12px; }
+    .bus-main small { color: var(--muted); font-size: 12px; line-height: 1.5; display: block; margin-top: 2px; }
     .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: #e7f8f1; color: #0b7a57; margin-left: 4px; }
     .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 6px; box-shadow: 0 0 0 4px rgba(18,184,134,.2); }
     .go { color: #9aa7ba; font-size: 22px; }
-    .all-map-btn {
-      width: 100%; padding: 12px; border: 0; border-radius: 10px; background: var(--blue);
-      color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; margin-bottom: 12px;
-    }
+    .all-map-btn { width: 100%; padding: 12px; border: 0; border-radius: 10px; background: var(--blue); color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; margin-bottom: 12px; }
 
     .result { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
     .result-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 8px; }
@@ -116,27 +84,16 @@
     .tag { min-width: 54px; text-align: center; padding: 3px 8px; border-radius: 6px; background: var(--blue); color: #fff; font-weight: 700; font-size: 13px; }
     .tag.walk { background: #e6eaf1; color: #44536b; }
     .leg small { color: var(--muted); }
-    .map-btn { margin-top: 8px; width: 100%; padding: 10px; border: 1.5px solid var(--blue); background: #fff; color: var(--blue); border-radius: 10px; font-weight: 600; cursor: pointer; }
-    .note { font-size: 13px; color: var(--muted); padding: 6px 2px; }
+    .note { font-size: 13px; color: var(--muted); padding: 6px 2px; line-height: 1.5; }
     .error { color: #b42318; background: #fef3f2; padding: 12px; border-radius: 10px; font-size: 14px; }
 
-    /* ---------- Drawer ---------- */
     .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 40; }
-    .drawer {
-      position: fixed; top: 0; right: 0; bottom: 0; width: 260px; background: #fff; z-index: 50;
-      transform: translateX(100%); transition: transform .25s ease; padding: 24px 18px;
-      box-shadow: -8px 0 30px rgba(0,0,0,.2);
-    }
+    .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 260px; background: #fff; z-index: 50; transform: translateX(100%); transition: transform .25s ease; padding: 24px 18px; box-shadow: -8px 0 30px rgba(0,0,0,.2); }
     .drawer.open { transform: translateX(0); }
     .drawer h3 { margin: 0 0 18px; }
     .drawer a { display: block; padding: 14px 8px; color: var(--text); text-decoration: none; border-bottom: 1px solid #eef1f6; font-size: 16px; }
 
-    /* ---------- Bottom nav ---------- */
-    .bottom-nav {
-      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px;
-      background: #fff; border-top: 1px solid #e6ebf2; display: flex; z-index: 30;
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
+    .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; background: #fff; border-top: 1px solid #e6ebf2; display: flex; z-index: 30; padding-bottom: env(safe-area-inset-bottom, 0px); }
     .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0 12px; text-decoration: none; color: #6b7a90; font-size: 13px; position: relative; }
     .nav-item.active { color: var(--blue); }
     .nav-item.active::before { content: ""; position: absolute; top: -1px; left: 12%; right: 12%; height: 3px; background: var(--blue); border-radius: 0 0 3px 3px; }
@@ -146,7 +103,6 @@
 <body>
   <div class="app">
 
-    <!-- ===== Header ===== -->
     <header class="hero">
       <div class="topbar">
         <a class="brand" href="index.html">
@@ -164,7 +120,6 @@
       <p>Where are you heading today?</p>
     </header>
 
-    <!-- ===== Search card ===== -->
     <section class="card">
       <div class="fields">
         <div class="rail"></div>
@@ -215,7 +170,6 @@
       </button>
     </section>
 
-    <!-- ===== Results ===== -->
     <section class="section" id="resultsSection" style="display:none">
       <div class="section-head">
         <h2>Buses for your journey</h2>
@@ -225,7 +179,6 @@
       <div id="results"></div>
     </section>
 
-    <!-- ===== Recent searches ===== -->
     <section class="section" id="recentSection">
       <div class="section-head">
         <h2>Recent Searches</h2>
@@ -235,7 +188,6 @@
     </section>
   </div>
 
-  <!-- Drawer -->
   <div class="overlay" id="overlay"></div>
   <nav class="drawer" id="drawer">
     <h3>Menu</h3>
@@ -244,7 +196,6 @@
     <a href="setting.html">Settings</a>
   </nav>
 
-  <!-- Bottom navigation -->
   <nav class="bottom-nav">
     <a class="nav-item active" href="index.html">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3L12 3Z"/></svg>
@@ -263,151 +214,14 @@
     </a>
   </nav>
 
-  <script>
-    const BASE = "https://maps.reclaim.city/bengaluru";
-    const NOW_URL = BASE + "/live/now.json";
-    const API = "https://api.reclaim.city/transit/v1";
+  <script type="module">
+    import { API, esc, getJSON, loadVehInfo, getVehInfo, routeOf, getTripBuses } from "./common.js";
+
     const RECENT_KEY = "vrs_recent";
     const MAX_RECENT = 8;
-    const REG_RE = /KA\d{2}[A-Z]{1,2}\d{4}/g;
-
     const $ = (id) => document.getElementById(id);
     const fromEl = $("from"), toEl = $("to");
-    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-    /* ================= Shared helpers (same in map.html) ================= */
-    async function getJSON(url) {
-      const r = await fetch(url, { cache: "no-store" });
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    }
-
-    function distM(lat1, lon1, lat2, lon2) {
-      const R = 6371000, t = Math.PI / 180;
-      const dLat = (lat2 - lat1) * t, dLon = (lon2 - lon1) * t;
-      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * t) * Math.cos(lat2 * t) * Math.sin(dLon / 2) ** 2;
-      return 2 * R * Math.asin(Math.sqrt(a));
-    }
-
-    // [lon, lat] from an object that has lat/lon fields
-    function toLL(s) {
-      if (!s || typeof s !== "object" || Array.isArray(s)) return null;
-      const lat = s.lat ?? s.latitude ?? s.stop_lat;
-      const lon = s.lon ?? s.lng ?? s.longitude ?? s.stop_lon;
-      return (typeof lat === "number" && typeof lon === "number") ? [lon, lat] : null;
-    }
-
-    // Place name or "lat,lon" -> { lat, lon }
-    async function resolvePoint(v) {
-      const m = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(v || "");
-      if (m) return { lat: +m[1], lon: +m[2] };
-      try {
-        const d = await getJSON(`${API}/stops?system=bengaluru&q=${encodeURIComponent(v)}&limit=1`);
-        let found = null;
-        (function w(n) {
-          if (found) return;
-          if (Array.isArray(n)) return n.forEach(w);
-          if (n && typeof n === "object") {
-            const c = toLL(n);
-            if (c) { found = { lat: c[1], lon: c[0] }; return; }
-            Object.values(n).forEach(w);
-          }
-        })(d);
-        return found;
-      } catch { return null; }
-    }
-
-    // Finds a route number inside an object (route, route_no, route_short_name...)
-    function findRouteNo(d) {
-      let r = null;
-      (function w(n) {
-        if (r) return;
-        if (Array.isArray(n)) return n.forEach(w);
-        if (n && typeof n === "object") {
-          for (const [k, v] of Object.entries(n)) {
-            if (/^(route|route_no|route_number|route_short_name|route_name|line)$/i.test(k)) {
-              if (typeof v === "string" || typeof v === "number") { r = String(v); return; }
-              if (v && typeof v === "object") {
-                const x = v.short_name || v.no || v.number || v.name;
-                if (x) { r = String(x); return; }
-              }
-            }
-          }
-          Object.values(n).forEach(w);
-        }
-      })(d);
-      return r;
-    }
-
-    function collectRouteNos(d, set) {
-      (function w(n) {
-        if (Array.isArray(n)) return n.forEach(w);
-        if (n && typeof n === "object") {
-          for (const [k, v] of Object.entries(n)) {
-            if (/^(route|route_no|route_number|route_short_name|route_name|line)$/i.test(k) &&
-                (typeof v === "string" || typeof v === "number")) {
-              const s = String(v);
-              if (s.length <= 12 && !s.includes(":")) set.add(s);
-            } else w(v);
-          }
-        }
-      })(d);
-    }
-
-    // Bus details (route, AC, electric...) by registration
-    let vehInfoP = null, vehInfo = new Map();
-    function parseVehInfo(d) {
-      const m = new Map();
-      const add = (k, v) => {
-        if (v && typeof v === "object") {
-          const reg = String(v.reg || v.registration || v.license_plate || v.id || k || "");
-          if (reg) m.set(reg, v);
-        }
-      };
-      if (Array.isArray(d)) d.forEach(v => add(null, v));
-      else if (d && typeof d === "object") {
-        const root = d.vehicles || d.v || d;
-        if (Array.isArray(root)) root.forEach(v => add(null, v));
-        else Object.entries(root).forEach(([k, v]) => add(k, v));
-      }
-      return m;
-    }
-    function loadVehInfo() {
-      if (!vehInfoP) {
-        vehInfoP = getJSON(BASE + "/rt/vehicles_info.json")
-          .then(d => { vehInfo = parseVehInfo(d); return vehInfo; })
-          .catch(() => vehInfo);
-      }
-      return vehInfoP;
-    }
-    const routeOf = (info) => info ? findRouteNo(info) : null;
-
-    // Live buses that go from `from` to `to`
-    async function getTripBuses(from, to) {
-      const q = encodeURIComponent;
-      const regs = new Set(), routes = new Set();
-      try {
-        const d = await getJSON(
-          `${API}/departures?system=bengaluru&stop=${q(from)}&to=${q(to)}&window_min=90&limit=80`);
-        console.log("departures:", d);
-        (JSON.stringify(d).match(REG_RE) || []).forEach(x => regs.add(x));
-        collectRouteNos(d, routes);
-      } catch (e) { console.warn("departures failed:", e.message || e); }
-
-      // fallback: no live bus named, but routes known -> find buses running those routes
-      if (!regs.size && routes.size) {
-        await loadVehInfo();
-        vehInfo.forEach((info, reg) => {
-          const r = routeOf(info);
-          if (r && routes.has(r)) regs.add(reg);
-        });
-      }
-      return { regs, routes };
-    }
-    /* ===================================================================== */
-
-    /* The API accepts a place name or "lat,lon". */
     const valueOf = (el) => el.dataset.value || el.value.trim();
     function setField(el, label, value) { el.value = label; el.dataset.value = value || label; }
     [fromEl, toEl].forEach(el => el.addEventListener("input", () => { delete el.dataset.value; }));
@@ -524,45 +338,41 @@
 
     /* ---------- Map link ---------- */
     function mapLink(trip, bus) {
-      const p = new URLSearchParams({
-        from: trip.fromVal, to: trip.toVal, fl: trip.fromLabel, tl: trip.toLabel
-      });
+      const p = new URLSearchParams({ from: trip.fromVal, to: trip.toVal, fl: trip.fromLabel, tl: trip.toLabel });
       if (bus) p.set("bus", bus);
       return "map.html?" + p.toString();
     }
 
-    /* ---------- Live buses on this route ---------- */
-    function renderLive(trip, tripBuses, nowData, startPt) {
-      const pos = new Map();
-      (nowData?.v || []).forEach(r => pos.set(r[0], { lat: r[2], lon: r[3], speed: r[5] || 0 }));
-
-      let items = [...tripBuses.regs].map(reg => {
-        const p = pos.get(reg);
-        const d = (p && startPt) ? distM(startPt.lat, startPt.lon, p.lat, p.lon) : null;
-        return { reg, info: vehInfo.get(reg) || {}, p, d };
-      });
-      if (nowData) items = items.filter(x => x.p);          // only buses that are live right now
-      items.sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
+    /* ---------- Live buses that really take you there ---------- */
+    function renderLive(trip, t) {
+      const vi = getVehInfo();
+      const items = t.buses.slice(0, 20);
 
       if (!items.length) {
         $("live").innerHTML =
-          `<div class="note">No live buses found on this route right now. See journey options below.</div>`;
+          `<div class="note">No live bus is coming on this route right now. Buses going the opposite way, or that already passed your stop, are hidden.</div>`;
         return;
       }
 
       $("live").innerHTML =
-        `<button class="all-map-btn" id="allOnMap">Show all ${items.length} live buses on map</button>` +
+        `<button class="all-map-btn" id="allOnMap">Show all ${items.length} buses on map</button>` +
+        (t.checked ? "" : `<div class="note">Route check was not possible, so these are the buses the planner listed.</div>`) +
         `<div class="sub-title"><span class="live-dot"></span>Live buses on this route</div>` +
-        items.slice(0, 15).map(x => {
-          const route = routeOf(x.info) || "Bus";
-          const kmh = x.p ? Math.round(x.p.speed * 3.6) : 0;
+        items.map(x => {
+          const info = vi.get(x.reg) || {};
+          const route = x.route || routeOf(info) || "Bus";
+          const kmh = x.speed ? Math.round(x.speed * 3.6) : 0;
           return `<div class="bus-card" data-reg="${esc(x.reg)}">
             <span class="tag">${esc(route)}</span>
             <div class="bus-main">
               <b>${esc(x.reg)}</b>
-              ${x.info.ac ? '<span class="badge">AC</span>' : ""}
-              ${x.info.electric ? '<span class="badge">EV</span>' : ""}
-              <br><small>${x.d != null ? (x.d / 1000).toFixed(1) + " km from your start · " : ""}${kmh ? kmh + " km/h" : "stopped"}</small>
+              ${info.ac ? '<span class="badge">AC</span>' : ""}
+              ${info.electric ? '<span class="badge">EV</span>' : ""}
+              <small>
+                ${x.boardStop ? "Board at " + esc(x.boardStop) : ""}${x.dist != null ? " · " + (x.dist / 1000).toFixed(1) + " km away" : ""}
+                ${x.alightStop ? "<br>Get down at " + esc(x.alightStop) : ""}
+                ${kmh ? " · " + kmh + " km/h" : ""}
+              </small>
             </div>
             <span class="go">›</span>
           </div>`;
@@ -584,7 +394,7 @@
       return Object.values(d || {}).find(v => Array.isArray(v) && v.length && typeof v[0] === "object") || [];
     }
 
-    function renderOption(opt, trip) {
+    function renderOption(opt) {
       const dur = pick(opt, ["duration_min", "total_min", "minutes", "duration", "total_minutes"]);
       const dep = pick(opt, ["depart", "departure", "dep", "start", "departs"]);
       const arr = pick(opt, ["arrive", "arrival", "arr", "end", "arrives"]);
@@ -622,33 +432,21 @@
       const btn = $("findBtn");
       btn.disabled = true;
       $("resultsSection").style.display = "block";
-      $("live").innerHTML = `<div class="note">Looking for live buses...</div>`;
+      $("live").innerHTML = `<div class="note">Checking which live buses take you from ${esc(fromLabel)} to ${esc(toLabel)}...</div>`;
       $("results").innerHTML = "";
       $("recentSection").style.display = "none";
 
       addRecent({ fromLabel, toLabel, fromValue: fromVal, toValue: toVal, time: Date.now() });
 
       try {
-        const planUrl = `${API}/plan?system=bengaluru&from=${encodeURIComponent(fromVal)}&to=${encodeURIComponent(toVal)}&max=4`;
-        const [tripBuses, planData, nowData, startPt] = await Promise.all([
-          getTripBuses(fromVal, toVal).catch(() => ({ regs: new Set(), routes: new Set() })),
-          getJSON(planUrl).catch(() => ({ error: "Could not load journey options." })),
-          getJSON(NOW_URL).catch(() => null),
-          resolvePoint(fromVal)
-        ]);
+        const t = await getTripBuses(fromVal, toVal);
         await loadVehInfo();
+        renderLive(trip, t);
 
-        renderLive(trip, tripBuses, nowData, startPt);
-
-        console.log("plan response:", planData);
-        if (planData.error) {
-          $("results").innerHTML = `<div class="error">${esc(planData.error)}</div>`;
-        } else {
-          const options = pickOptions(planData);
-          $("results").innerHTML = options.length
-            ? `<div class="sub-title">Journey options</div>` + options.map(o => renderOption(o, trip)).join("")
-            : "";
-        }
+        const options = t.plan && !t.plan.error ? pickOptions(t.plan) : [];
+        $("results").innerHTML = options.length
+          ? `<div class="sub-title">Journey options</div>` + options.map(renderOption).join("")
+          : "";
       } catch (err) {
         console.error(err);
         $("live").innerHTML = `<div class="error">Network error. Please try again.</div>`;
