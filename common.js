@@ -2,19 +2,23 @@
 export const BASE = "https://maps.reclaim.city/bengaluru";
 export const NOW_URL = BASE + "/live/now.json";
 export const API = "https://api.reclaim.city/transit/v1";
+
+// Your Cloudflare Worker (keep the /?url= at the end)
 export const CORS_PROXY = "https://bmtc-bus-proxy.harvikharsh.workers.dev/?url=";
+
 export const REG_RE = /KA\d{2}[A-Z]{1,2}\d{4}/g;
 
 // a bus must pass within these distances of your start / destination stops
 const MAX_BOARD_M = 900;
 const MAX_ALIGHT_M = 1200;
-const MAX_ON_ROUTE_M = 350;
-const MAX_APPROACH_M = 25000;
+const MAX_ON_ROUTE_M = 350;       // how far a bus may be from its route line
+const MAX_APPROACH_M = 25000;     // ignore buses further than this (along the route)
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-export const viaProxy = (u) => CORS_PROXY ? CORS_PROXY + encodeURIComponent(u) : u;
+export const proxyReady = () => !!CORS_PROXY && !CORS_PROXY.includes("YOURNAME");
+export const viaProxy = (u) => proxyReady() ? CORS_PROXY + encodeURIComponent(u) : u;
 
 export async function getJSON(url) {
   const r = await fetch(viaProxy(url), { cache: "no-store" });
@@ -186,7 +190,7 @@ export function getRouteData(routeNo) {
       return { routeNo: key, cands: base.map(c => ({ ...c, cum: cumDist(c.stops) })) };
     })
     .catch(() => null)
-    .then(r => { if (!r) entry.t = Date.now() - 570000; return r; });
+    .then(r => { if (!r) entry.t = Date.now() - 570000; return r; });   // retry failures after 30 s
   routeCache.set(key, entry);
   return entry.p;
 }
@@ -284,12 +288,12 @@ export async function getTripBuses(fromVal, toVal) {
 
     data.cands.forEach((c, ci) => {
       const a = nearestStop(c.stops, A), b = nearestStop(c.stops, B);
-      if (a.d > MAX_BOARD_M || b.d > MAX_ALIGHT_M || a.i >= b.i) return;
+      if (a.d > MAX_BOARD_M || b.d > MAX_ALIGHT_M || a.i >= b.i) return;     // this direction does not go A -> B
 
       const pr = projectOnStops(c.stops, p.lat, p.lon);
-      if (!pr || pr.d > MAX_ON_ROUTE_M) return;
-      if (moving && angDiff(pr.brg, p.heading) > 100) return;
-      if (pr.i + pr.t > a.i + 0.25) return;
+      if (!pr || pr.d > MAX_ON_ROUTE_M) return;                              // bus is not on this line
+      if (moving && angDiff(pr.brg, p.heading) > 100) return;                // bus is going the other way
+      if (pr.i + pr.t > a.i + 0.25) return;                                  // bus already passed your start stop
 
       const along = c.cum[pr.i] + pr.t * (c.cum[pr.i + 1] - c.cum[pr.i]);
       const dist = Math.max(0, c.cum[a.i] - along);
