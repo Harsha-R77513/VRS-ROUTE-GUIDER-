@@ -34,6 +34,7 @@
     .chip { background: #fff; border-radius: 12px; padding: 6px 10px; font-size: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.25); line-height: 1.35; }
     .chip a { color: var(--blue); }
     .chip.hint { display: none; }
+    .chip.err { background: #fef3f2; color: #b42318; }
     .map-wrap.sheet-open .chips { display: none; }
 
     .fab {
@@ -286,7 +287,7 @@
     import { GLTFLoader } from
       "https://unpkg.com/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
     import {
-      BASE, NOW_URL, API, viaProxy, esc, getJSON, distM, angDiff, toLL,
+      BASE, NOW_URL, API, viaProxy, proxyReady, esc, getJSON, distM, angDiff,
       findRouteNo, loadVehInfo, getVehInfo, routeOf, getRouteData, projectOnStops, getTripBuses
     } from "./common.js";
 
@@ -517,14 +518,19 @@
       return null;
     }
 
+    function setStatus(text, isErr) {
+      statusEl.textContent = text;
+      statusEl.classList.toggle("err", !!isErr);
+    }
+
     function updateStatus() {
       const count = fleet.size;
       if (tripMode) {
-        statusEl.textContent = count
+        setStatus(count
           ? `${count} bus${count === 1 ? "" : "es"} coming · ${fromLabel} → ${toLabel}` + (tripRes && !tripRes.checked ? " (route check unavailable)" : "")
-          : `No live bus is coming for ${fromLabel} → ${toLabel} right now`;
+          : `No live bus is coming for ${fromLabel} → ${toLabel} right now`);
       } else {
-        statusEl.textContent = `${count} live bus${count === 1 ? "" : "es"} on the map`;
+        setStatus(`${count} live bus${count === 1 ? "" : "es"} on the map`);
       }
     }
 
@@ -532,7 +538,9 @@
       if (document.hidden) return;
       const list = await fetchBuses();
       if (!list) {
-        statusEl.textContent = "Live bus feed is blocked or offline (F12 → Console).";
+        setStatus(proxyReady()
+          ? "Cannot reach the live bus feed through your proxy. Check the worker address in common.js."
+          : "Live data is blocked by the browser (CORS). Set CORS_PROXY in common.js.", true);
         return;
       }
 
@@ -570,7 +578,7 @@
           fleet.set(reg, b);
         }
 
-        // choose this bus's 3D model (once the bus details have loaded it is fixed for good)
+        // choose this bus's 3D model (fixed for good once the bus details have loaded)
         if (!b.modelDone) {
           const ti = tripInfo.get(reg);
           b.modelKey = pickModelKey(reg, vi.get(reg), ti && ti.route);
@@ -693,12 +701,16 @@
       $("infoChip").style.display = "none";
       $("tripChip").style.display = "block";
       $("tripTitle").textContent = `${fromLabel} → ${toLabel}`;
-      statusEl.textContent = "Finding the buses that take you there...";
+      setStatus("Finding the buses that take you there...");
 
-      const t = await refreshTrip();
-      if (t.A) new maplibregl.Marker({ element: pinEl("A", "a") }).setLngLat([t.A.lon, t.A.lat]).addTo(map);
-      if (t.B) new maplibregl.Marker({ element: pinEl("B", "b") }).setLngLat([t.B.lon, t.B.lat]).addTo(map);
-      setInterval(async () => { await refreshTrip(); poll(); }, TRIP_REFRESH_MS);
+      try {
+        const t = await refreshTrip();
+        if (t.A) new maplibregl.Marker({ element: pinEl("A", "a") }).setLngLat([t.A.lon, t.A.lat]).addTo(map);
+        if (t.B) new maplibregl.Marker({ element: pinEl("B", "b") }).setLngLat([t.B.lon, t.B.lat]).addTo(map);
+      } catch (e) {
+        console.warn("trip setup failed:", e);
+      }
+      setInterval(async () => { try { await refreshTrip(); poll(); } catch (e) { console.warn(e); } }, TRIP_REFRESH_MS);
     }
 
     /* ---------- User location ---------- */
@@ -971,7 +983,7 @@
 
       if (cur !== lastCur) {
         lastCur = cur;
-        if (performance.now() - lastUserScroll > 8000) {
+        if (stopEls[cur] && performance.now() - lastUserScroll > 8000) {
           lastAutoScroll = performance.now();
           $("sheetBody").scrollTo({ top: Math.max(0, stopEls[cur].offsetTop - 50), behavior: "smooth" });
         }
@@ -1105,7 +1117,6 @@
     }
 
     // Wraps a loaded model so that it is exactly 1 unit long, centred, wheels on the ground.
-    // (length = the longer of its two ground dimensions, so every bus ends up the same length)
     function normaliseModel(gltfScene, cfg) {
       const box = new THREE.Box3().setFromObject(gltfScene);
       const size = new THREE.Vector3(), center = new THREE.Vector3();
@@ -1166,7 +1177,7 @@
                 console.error("Could not load " + cfg.file, error);
                 failed++;
                 if (failed === entries.length) {
-                  statusEl.textContent = "Could not load the bus models (keep the .glb files next to map.html, open via GitHub Pages).";
+                  setStatus("Could not load the bus models (keep the .glb files next to map.html, open via GitHub Pages).", true);
                 }
               }
             );
