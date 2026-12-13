@@ -53,7 +53,7 @@
     .pin.a { background: #12b886; }
     .pin.b { background: var(--red); }
 
-    /* ---------- Route-number badge floating over each bus (easy to find without zooming) ---------- */
+    /* ---------- Route-number badge floating over each bus ---------- */
     .bbadge {
       position: relative; background: #2563ff; color: #fff; font-weight: 800; font-size: 12px;
       padding: 3px 9px; border-radius: 12px; border: 2px solid #fff; cursor: pointer; white-space: nowrap;
@@ -296,9 +296,9 @@
     const AHEAD_STEP_S = 5;           // the feed predicts a position every 5 s
     const MAX_EXTRAP_S = 12;          // keep moving this long if the feed is late
     const TAU_S = 0.6;                // smoothing of the drawn bus
-    const REAL_BUS_LENGTH_M = 12;
+    const BUS_LENGTH_M = 12;          // EVERY bus model is scaled to this length
     const MIN_BUS_PIXELS = 30;        // buses stay at least this long on screen (easy to see)
-    const MODEL_YAW_OFFSET_DEG = 0;   // bus drives sideways/backwards? try 90, -90 or 180
+    const MODEL_YAW_OFFSET_DEG = 0;   // turns ALL buses (if all drive sideways/backwards)
     const SNAP_MAX_M = 20;
     const SNAP_MIN_ZOOM = 14;
     const FOLLOW_ZOOM = 17;
@@ -307,6 +307,29 @@
     const VIEW_PAD_DEG = 0.02;
     const AT_STOP_M = 70;
     const DEFAULT_CENTER = { lat: 12.9716, lon: 77.5946 };
+
+    // The bus models. Every one is resized to the same length (BUS_LENGTH_M).
+    //   yaw   : turns ONE model if it faces the wrong way (try 90, -90 or 180)
+    //   scale : 1 = same size as the others (change only if one still looks too big/small)
+    const MODELS = {
+      transit:  { file: "city-transit-bus.glb",  yaw: 0, scale: 1 },
+      city:     { file: "city-bus.glb",          yaw: 0, scale: 1 },
+      electric: { file: "electric-bus.glb",      yaw: 0, scale: 1 },
+      airport:  { file: "airport-apron-bus.glb", yaw: 0, scale: 1 }
+    };
+
+    // Which model does each bus get?
+    //   electric bus          -> electric-bus
+    //   airport routes (KIA-) -> airport-apron-bus
+    //   all other buses       -> city-transit-bus or city-bus (fixed per bus, so it never changes)
+    const isElectric = (info) => !!(info && (info.electric || info.ev || /electric/i.test(String(info.fuel || info.type || ""))));
+    function hashStr(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+    function pickModelKey(reg, info, route) {
+      const r = String(route || routeOf(info) || "");
+      if (isElectric(info)) return "electric";
+      if (/^(KIA|BIAL)/i.test(r)) return "airport";
+      return hashStr(reg) % 2 === 0 ? "transit" : "city";
+    }
     /* ============================================ */
 
     const $ = (id) => document.getElementById(id);
@@ -338,7 +361,8 @@
     });
     map.addControl(new maplibregl.NavigationControl({ showZoom: isDesk(), visualizePitch: true }), "top-right");
 
-    let busModel = null, grayModel = null, renderer, camera, scene;
+    let renderer, camera, scene;
+    const models = {};                 // key -> { color: Object3D, gray: Object3D }
     let modelReady = false;
 
     const fleet = new Map();
@@ -388,7 +412,7 @@
 
     function busSize() {
       const mpp = 156543.03392 * Math.cos(map.getCenter().lat * Math.PI / 180) / Math.pow(2, map.getZoom());
-      return { mpp, lengthM: Math.max(REAL_BUS_LENGTH_M, MIN_BUS_PIXELS * mpp) };
+      return { mpp, lengthM: Math.max(BUS_LENGTH_M, MIN_BUS_PIXELS * mpp) };
     }
 
     /* ---------- Road snapping ---------- */
@@ -525,6 +549,7 @@
       const west = bnd.getWest() - VIEW_PAD_DEG, east = bnd.getEast() + VIEW_PAD_DEG;
       const south = bnd.getSouth() - VIEW_PAD_DEG, north = bnd.getNorth() + VIEW_PAD_DEG;
 
+      const vi = getVehInfo();
       const seen = new Set();
       let kept = 0;
 
@@ -541,8 +566,15 @@
         let b = fleet.get(reg);
         const isNew = !b;
         if (isNew) {
-          b = { h: heading, targetHeading: heading, snapLat: null, snapLon: null, lastT: nowMs, dLat: lat, dLon: lon };
+          b = { h: heading, targetHeading: heading, snapLat: null, snapLon: null, lastT: nowMs, dLat: lat, dLon: lon, modelKey: null, modelDone: false };
           fleet.set(reg, b);
+        }
+
+        // choose this bus's 3D model (once the bus details have loaded it is fixed for good)
+        if (!b.modelDone) {
+          const ti = tripInfo.get(reg);
+          b.modelKey = pickModelKey(reg, vi.get(reg), ti && ti.route);
+          if (vi.size > 0) b.modelDone = true;
         }
 
         const raw = [{ t: 0, lat, lon }];       // predicted path: now, +5 s, +10 s ...
@@ -608,7 +640,6 @@
       return el;
     }
 
-    // route badge floating over every trip bus, so buses can be found without zooming in
     const badges = new Map();
     function syncBadges() {
       if (!tripMode) return;
@@ -759,7 +790,6 @@
     let cands = [], curCand = -1, stopEls = [], lastCur = -1, lastUserScroll = 0, lastAutoScroll = 0;
     let showReturn = false;
 
-    // bouncing light + ripples on the pressed bus
     const beaconEl = document.createElement("div");
     beaconEl.className = "beacon";
     beaconEl.innerHTML = `<span class="rip"></span><span class="rip r2"></span><span class="beam"></span><span class="lamp"></span>`;
@@ -791,7 +821,6 @@
     }
     $("recenterBtn").onclick = recenter;
 
-    // dragging the map pauses following; a few seconds later the map comes back to the bus by itself
     map.on("dragstart", () => { stopFollow(); clearTimeout(autoTimer); });
     map.on("dragend", () => {
       clearTimeout(autoTimer);
@@ -1021,12 +1050,12 @@
       }
       if (token !== selToken) return;
 
-      selMeta = { route: routeNo || "", ac: !!info.ac, ev: !!info.electric, next: "" };
+      selMeta = { route: routeNo || "", ac: !!info.ac, ev: isElectric(info), next: "" };
       refreshBubble();
 
       $("hdMain").innerHTML =
         (routeNo ? `<span class="tag">${esc(routeNo)}</span>` : "") + `<b>${esc(reg)}</b>` +
-        (info.ac ? '<span class="badge">AC</span>' : "") + (info.electric ? '<span class="badge">EV</span>' : "");
+        (info.ac ? '<span class="badge">AC</span>' : "") + (isElectric(info) ? '<span class="badge">EV</span>' : "");
 
       if (!routeNo) {
         $("sheetBody").innerHTML = `<div class="muted">The route of this bus is not available right now.</div>`;
@@ -1052,7 +1081,7 @@
       if (reg) selectBus(reg);
     });
 
-    /* ---------- 3D bus layer ---------- */
+    /* ---------- 3D bus layer (several models, all the same size) ---------- */
     function makeGrayClone(root) {
       const g = root.clone(true);
       const toGray = (m) => {
@@ -1075,6 +1104,26 @@
       return g;
     }
 
+    // Wraps a loaded model so that it is exactly 1 unit long, centred, wheels on the ground.
+    // (length = the longer of its two ground dimensions, so every bus ends up the same length)
+    function normaliseModel(gltfScene, cfg) {
+      const box = new THREE.Box3().setFromObject(gltfScene);
+      const size = new THREE.Vector3(), center = new THREE.Vector3();
+      box.getSize(size); box.getCenter(center);
+      const length = Math.max(size.x, size.z);
+      if (!length) return null;
+
+      gltfScene.position.x -= center.x;
+      gltfScene.position.y -= box.min.y;
+      gltfScene.position.z -= center.z;
+
+      const wrapper = new THREE.Group();
+      wrapper.add(gltfScene);
+      wrapper.rotation.y = THREE.MathUtils.degToRad(cfg.yaw || 0);
+      wrapper.scale.setScalar((1 / length) * (cfg.scale || 1));
+      return wrapper;
+    }
+
     function createBusLayer() {
       return {
         id: "three-dimensional-buses",
@@ -1093,39 +1142,43 @@
           renderer = new THREE.WebGLRenderer({ canvas: mapInstance.getCanvas(), context: gl, antialias: true });
           renderer.autoClear = false;
 
-          new GLTFLoader().load(
-            "./city-transit-bus.glb",
-            (gltf) => {
-              busModel = gltf.scene;
-              const box = new THREE.Box3().setFromObject(busModel);
-              const size = new THREE.Vector3(), center = new THREE.Vector3();
-              box.getSize(size); box.getCenter(center);
-              const largest = Math.max(size.x, size.y, size.z);
-              if (!largest) { statusEl.textContent = "Bus model has no size."; return; }
+          const loader = new GLTFLoader();
+          const entries = Object.entries(MODELS);
+          let failed = 0;
 
-              const f = 1 / largest;
-              busModel.scale.setScalar(f);
-              busModel.position.set(-center.x * f, -box.min.y * f, -center.z * f);
-
-              grayModel = makeGrayClone(busModel);
-              scene.add(busModel);
-              scene.add(grayModel);
-              modelReady = true;
-              mapInstance.triggerRepaint();
-            },
-            undefined,
-            (error) => {
-              console.error("GLB loading error:", error);
-              statusEl.textContent = "Could not load city-transit-bus.glb (keep it next to map.html, open via GitHub Pages).";
-            }
-          );
+          entries.forEach(([key, cfg]) => {
+            loader.load(
+              "./" + cfg.file,
+              (gltf) => {
+                const wrapper = normaliseModel(gltf.scene, cfg);
+                if (!wrapper) { console.warn(cfg.file + " has no size"); failed++; return; }
+                const gray = makeGrayClone(wrapper);
+                wrapper.visible = false;          // shown one at a time while drawing
+                gray.visible = false;
+                scene.add(wrapper);
+                scene.add(gray);
+                models[key] = { color: wrapper, gray };
+                modelReady = true;
+                mapInstance.triggerRepaint();
+              },
+              undefined,
+              (error) => {
+                console.error("Could not load " + cfg.file, error);
+                failed++;
+                if (failed === entries.length) {
+                  statusEl.textContent = "Could not load the bus models (keep the .glb files next to map.html, open via GitHub Pages).";
+                }
+              }
+            );
+          });
         },
 
         render(gl, args) {
-          if (!renderer || !modelReady || !busModel || fleet.size === 0) return;
+          if (!renderer || !modelReady || fleet.size === 0) return;
 
           const projection = new THREE.Matrix4().fromArray(args.defaultProjectionData.mainMatrix);
           const { lengthM } = busSize();
+          const anyModel = Object.values(models)[0];       // used if a bus's own model failed to load
 
           const bnd = map.getBounds(), pad = 0.01;
           const west = bnd.getWest() - pad, east = bnd.getEast() + pad;
@@ -1134,12 +1187,18 @@
           const hasSelection = !!(selectedReg && fleet.has(selectedReg));
           renderer.resetState();
 
+          let active = null;
           fleet.forEach((b, reg) => {
             if (b.dLon < west || b.dLon > east || b.dLat < south || b.dLat > north) return;
 
+            const m = models[b.modelKey] || anyModel;
             const gray = hasSelection && reg !== selectedReg;      // other buses black & white
-            busModel.visible = !gray;
-            grayModel.visible = gray;
+            const obj = gray ? m.gray : m.color;
+            if (active !== obj) {
+              if (active) active.visible = false;
+              obj.visible = true;
+              active = obj;
+            }
 
             const merc = maplibregl.MercatorCoordinate.fromLngLat([b.dLon, b.dLat], 0);
             const s = merc.meterInMercatorCoordinateUnits() * lengthM;
@@ -1155,6 +1214,7 @@
             camera.projectionMatrix.copy(projection).multiply(modelMatrix);
             renderer.render(scene, camera);
           });
+          if (active) active.visible = false;
 
           renderer.resetState();
         }
@@ -1164,13 +1224,13 @@
     /* ---------- Start ---------- */
     map.on("load", async () => {
       findRoadLayers();
+      loadVehInfo();            // bus details (AC / electric / route) so each bus gets the right model
 
       ["trip-seg", "bus-route-line", "bus-route-stops", "bus-route-return"].forEach(id =>
         map.addSource(id, { type: "geojson", data: emptyFC }));
 
       const colour = ["match", ["get", "i"], 0, "#1c64f2", 1, "#f59e0b", "#1c64f2"];
 
-      // the part of the route between your start and destination
       map.addLayer({
         id: "trip-seg", type: "line", source: "trip-seg",
         layout: { "line-cap": "round", "line-join": "round" },
