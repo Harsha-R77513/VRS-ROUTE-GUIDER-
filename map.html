@@ -336,7 +336,21 @@
     let autoSelected = false, fitted = false;
 
     /* ---------- Which model does each bus get? (change the rules here) ---------- */
+    /* "spread" = test mode: every bus gets one of the 4 models (so you can see all 4 GLBs)
+       "auto"   = real rules: electric / airport / AC / normal */
+    const MODEL_MODE = "spread";
+
+    function hashPick(reg) {
+      let h = 0;
+      for (const ch of String(reg)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      return ["transit", "city", "electric", "airport"][h % 4];
+    }
+
     function pickModelKey(reg) {
+      const forced = params.get("model");              // test: map.html?model=electric
+      if (forced && BUS_MODELS[forced]) return forced;
+      if (MODEL_MODE === "spread") return hashPick(reg);
+
       const info = getVehInfo().get(reg);
       const ti = tripInfo.get(reg);
       if (!info && !ti) return null;                  // bus info not loaded yet, try again later
@@ -1145,6 +1159,8 @@
                 scene.add(obj); scene.add(gray);
 
                 cfg.color = obj; cfg.gray = gray;
+                console.log("Loaded model:", key, cfg.file);
+                console.log("Models loaded: " + Object.values(BUS_MODELS).filter(m => m.color).length + "/4");
                 modelReady = true;
                 mapInstance.triggerRepaint();
               },
