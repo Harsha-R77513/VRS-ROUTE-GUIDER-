@@ -1,469 +1,1227 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>VRS ROUTE GUIDER</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>VRS ROUTE GUIDER</title>
 
-  <style>
-    :root {
-      --navy: #0b1b33; --navy-2: #12294a; --blue: #2563ff; --green: #12b886;
-      --red: #e5383b; --text: #0f1b2d; --muted: #6b7a90; --line: #d9e0ea; --bg: #f5f7fb;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body { margin: 0; height: 100%; }
-    body { font-family: "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); }
+<style>
+:root {
+  --bg:#eef1f4;
+  --surface:rgba(255,255,255,.66);
+  --surface-strong:rgba(255,255,255,.86);
+  --text:#17202b;
+  --muted:#77818d;
+  --yellow:#f5d34f;
+  --yellow-dark:#e6bd26;
+  --blue:#4568ba;
+  --green:#16a779;
+  --border:rgba(255,255,255,.8);
+  --shadow:0 12px 35px rgba(40,52,68,.09);
+}
 
-    .app {
-      max-width: 520px; margin: 0 auto; min-height: 100%; background: #fff;
-      position: relative; padding-bottom: 90px; box-shadow: 0 0 40px rgba(0,0,0,.08);
-    }
+* {
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+}
 
-    .hero {
-      background:
-        radial-gradient(circle at 85% 20%, rgba(80,120,190,.25), transparent 45%),
-        linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 100%);
-      color: #fff; padding: 18px 20px 90px;
-    }
-    .topbar { display: flex; align-items: center; justify-content: space-between; }
-    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; }
-    .brand span { font-size: 21px; font-weight: 800; letter-spacing: .3px; }
-    .menu-btn { width: 42px; height: 42px; border-radius: 10px; border: 0; background: rgba(255,255,255,.12); cursor: pointer; display: grid; place-items: center; }
-    .hero h1 { font-size: 22px; margin: 26px 0 4px; font-weight: 700; }
-    .hero p { margin: 0; color: #b8c4d6; font-size: 15px; }
+html,body {
+  margin:0;
+  min-height:100%;
+  font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;
+  color:var(--text);
+}
 
-    .card { position: relative; margin: -62px 16px 0; background: #fff; border-radius: 18px; padding: 18px 16px 16px; box-shadow: 0 10px 30px rgba(15,27,45,.15); }
-    .fields { position: relative; padding-left: 28px; padding-right: 36px; }
-    .rail { position: absolute; left: 4px; top: 40px; bottom: 40px; border-left: 2px dashed #c3ccd9; }
-    .dot { position: absolute; left: -3px; width: 14px; height: 14px; border-radius: 50%; }
-    .dot.start { background: var(--green); top: 33px; }
-    .pin-dest { position: absolute; left: -4px; top: 118px; }
+body {
+  background:
+    radial-gradient(circle at 10% 5%,#fff 0,transparent 30%),
+    radial-gradient(circle at 90% 30%,#e2e9f0 0,transparent 35%),
+    linear-gradient(145deg,#f4f5f5,#e9edf1);
+}
 
-    .field { position: relative; margin-bottom: 14px; }
-    .field label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
-    .input-wrap { position: relative; }
-    .input-wrap > svg.lead { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); }
-    .input-wrap input { width: 100%; height: 48px; padding: 0 44px 0 40px; border: 1.5px solid var(--line); border-radius: 10px; font-size: 15px; color: var(--text); background: #fff; outline: none; }
-    .input-wrap input:focus { border-color: var(--blue); }
-    .locate-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
-    .swap-btn { position: absolute; right: -2px; top: 82px; width: 36px; height: 36px; border: 0; background: transparent; cursor: pointer; }
+button,input {
+  font:inherit;
+}
 
-    .suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); max-height: 220px; overflow-y: auto; display: none; }
-    .suggest div { padding: 11px 14px; font-size: 14px; cursor: pointer; }
-    .suggest div:hover { background: #eef3ff; }
+button {
+  cursor:pointer;
+}
 
-    .find-btn { width: 100%; height: 52px; border: 0; border-radius: 12px; background: var(--blue); color: #fff; font-size: 17px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 6px 16px rgba(37,99,255,.35); }
-    .find-btn:disabled { opacity: .7; cursor: wait; }
+.app {
+  max-width:520px;
+  min-height:100vh;
+  margin:auto;
+  padding-bottom:100px;
+  overflow:hidden;
+  position:relative;
+}
 
-    .section { padding: 22px 18px 0; }
-    .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .section-head h2 { margin: 0; font-size: 18px; }
-    .sub-title { font-size: 15px; font-weight: 700; margin: 18px 0 10px; }
-    .link-btn { border: 0; background: none; color: var(--blue); font-size: 14px; cursor: pointer; }
+.glass {
+  background:var(--surface);
+  backdrop-filter:blur(22px);
+  -webkit-backdrop-filter:blur(22px);
+  border:1px solid var(--border);
+  box-shadow:var(--shadow);
+}
 
-    .recent-item { display: flex; align-items: center; gap: 12px; padding: 12px 6px; border-bottom: 1px solid #eef1f6; cursor: pointer; }
-    .recent-ico { width: 38px; height: 38px; border-radius: 50%; background: #eef3ff; display: grid; place-items: center; flex: none; }
-    .recent-text { flex: 1; min-width: 0; }
-    .recent-text b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .recent-text small { color: var(--muted); font-size: 12px; }
-    .recent-del { border: 0; background: none; color: #9aa7ba; font-size: 20px; cursor: pointer; padding: 4px 8px; }
-    .empty { text-align: center; color: var(--muted); padding: 40px 10px; font-size: 14px; line-height: 1.6; }
+/* HEADER */
 
-    .bus-card { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; background: #fff; }
-    .bus-card:active { background: #f1f5ff; }
-    .bus-main { flex: 1; min-width: 0; font-size: 15px; }
-    .bus-main small { color: var(--muted); font-size: 12px; line-height: 1.5; display: block; margin-top: 2px; }
-    .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: #e7f8f1; color: #0b7a57; margin-left: 4px; }
-    .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 6px; box-shadow: 0 0 0 4px rgba(18,184,134,.2); }
-    .go { color: #9aa7ba; font-size: 22px; }
-    .all-map-btn { width: 100%; padding: 12px; border: 0; border-radius: 10px; background: var(--blue); color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; margin-bottom: 12px; }
+.hero {
+  padding:24px 20px 100px;
+  color:var(--text);
+  position:relative;
+}
 
-    .result { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
-    .result-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 8px; }
-    .leg { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; font-size: 14px; }
-    .tag { min-width: 54px; text-align: center; padding: 3px 8px; border-radius: 6px; background: var(--blue); color: #fff; font-weight: 700; font-size: 13px; }
-    .tag.walk { background: #e6eaf1; color: #44536b; }
-    .leg small { color: var(--muted); }
-    .note { font-size: 13px; color: var(--muted); padding: 6px 2px; line-height: 1.5; }
-    .error { color: #b42318; background: #fef3f2; padding: 12px; border-radius: 10px; font-size: 14px; line-height: 1.5; }
+.topbar {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
 
-    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 40; }
-    .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 260px; background: #fff; z-index: 50; transform: translateX(100%); transition: transform .25s ease; padding: 24px 18px; box-shadow: -8px 0 30px rgba(0,0,0,.2); }
-    .drawer.open { transform: translateX(0); }
-    .drawer h3 { margin: 0 0 18px; }
-    .drawer a { display: block; padding: 14px 8px; color: var(--text); text-decoration: none; border-bottom: 1px solid #eef1f6; font-size: 16px; }
+.brand {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  text-decoration:none;
+  color:var(--text);
+}
 
-    .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; background: #fff; border-top: 1px solid #e6ebf2; display: flex; z-index: 30; padding-bottom: env(safe-area-inset-bottom, 0px); }
-    .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0 12px; text-decoration: none; color: #6b7a90; font-size: 13px; position: relative; }
-    .nav-item.active { color: var(--blue); }
-    .nav-item.active::before { content: ""; position: absolute; top: -1px; left: 12%; right: 12%; height: 3px; background: var(--blue); border-radius: 0 0 3px 3px; }
-  </style>
+.brand span {
+  font-size:18px;
+  font-weight:850;
+  letter-spacing:.3px;
+}
+
+.menu-btn {
+  width:46px;
+  height:46px;
+  border-radius:50%;
+  border:1px solid rgba(255,255,255,.9);
+  background:rgba(255,255,255,.62);
+  backdrop-filter:blur(15px);
+  display:grid;
+  place-items:center;
+}
+
+.hero h1 {
+  font-size:29px;
+  line-height:1.18;
+  margin:32px 0 7px;
+  font-weight:850;
+  letter-spacing:-.8px;
+}
+
+.hero p {
+  color:#75808c;
+  margin:0;
+  font-size:14px;
+}
+
+/* SEARCH PANEL */
+
+.card {
+  position:relative;
+  margin:-72px 15px 0;
+  padding:18px;
+  border-radius:27px;
+  background:rgba(255,255,255,.65);
+  backdrop-filter:blur(24px);
+  -webkit-backdrop-filter:blur(24px);
+  border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 18px 45px rgba(35,47,65,.12);
+}
+
+.search-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:16px;
+}
+
+.search-heading b {
+  font-size:16px;
+}
+
+.search-heading small {
+  color:var(--muted);
+  font-size:12px;
+}
+
+.fields {
+  position:relative;
+  padding-left:29px;
+  padding-right:38px;
+}
+
+.rail {
+  position:absolute;
+  left:7px;
+  top:39px;
+  bottom:39px;
+  border-left:2px dashed #b9c2cb;
+}
+
+.dot {
+  position:absolute;
+  left:0;
+  width:15px;
+  height:15px;
+  border-radius:50%;
+  z-index:1;
+}
+
+.dot.start {
+  top:35px;
+  background:#19b47e;
+  border:3px solid #d9f5e9;
+}
+
+.pin-dest {
+  position:absolute;
+  left:-1px;
+  top:119px;
+}
+
+.field {
+  position:relative;
+  margin-bottom:15px;
+}
+
+.field label {
+  display:block;
+  font-size:11px;
+  font-weight:800;
+  color:#89929d;
+  letter-spacing:1px;
+  margin-bottom:7px;
+  text-transform:uppercase;
+}
+
+.input-wrap {
+  position:relative;
+}
+
+.input-wrap>svg.lead {
+  position:absolute;
+  left:14px;
+  top:50%;
+  transform:translateY(-50%);
+}
+
+.input-wrap input {
+  width:100%;
+  height:53px;
+  padding:0 43px 0 43px;
+  border:1px solid rgba(255,255,255,.95);
+  border-radius:17px;
+  background:rgba(255,255,255,.64);
+  backdrop-filter:blur(15px);
+  color:var(--text);
+  outline:none;
+  font-size:14px;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.025);
+}
+
+.input-wrap input:focus {
+  border-color:#e5c84d;
+  background:rgba(255,255,255,.92);
+  box-shadow:0 0 0 3px rgba(245,211,79,.15);
+}
+
+.input-wrap input::placeholder {
+  color:#a2aab3;
+}
+
+.locate-btn {
+  position:absolute;
+  right:5px;
+  top:50%;
+  transform:translateY(-50%);
+  width:38px;
+  height:38px;
+  border:0;
+  border-radius:50%;
+  background:rgba(245,211,79,.2);
+  display:grid;
+  place-items:center;
+}
+
+.swap-btn {
+  position:absolute;
+  right:-3px;
+  top:83px;
+  width:37px;
+  height:37px;
+  border:1px solid rgba(255,255,255,.9);
+  background:#fff;
+  border-radius:50%;
+  box-shadow:0 4px 12px rgba(0,0,0,.08);
+}
+
+.suggest {
+  position:absolute;
+  left:0;
+  right:0;
+  top:100%;
+  z-index:20;
+  background:#fff;
+  border:1px solid #e8ebef;
+  border-radius:15px;
+  box-shadow:0 10px 25px rgba(0,0,0,.12);
+  max-height:220px;
+  overflow-y:auto;
+  display:none;
+}
+
+.suggest div {
+  padding:13px 15px;
+  font-size:14px;
+  cursor:pointer;
+}
+
+.suggest div:hover {
+  background:#fff9df;
+}
+
+/* SEARCH BUTTON */
+
+.find-btn {
+  width:100%;
+  height:55px;
+  margin-top:4px;
+  border:0;
+  border-radius:18px;
+  background:linear-gradient(135deg,#f8df70,#edc83c);
+  color:#29250e;
+  font-size:16px;
+  font-weight:850;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:11px;
+  box-shadow:0 8px 20px rgba(220,184,47,.25);
+  transition:transform .2s;
+}
+
+.find-btn:active {
+  transform:scale(.98);
+}
+
+.find-btn:disabled {
+  opacity:.7;
+  cursor:wait;
+}
+
+/* SECTIONS */
+
+.section {
+  padding:25px 17px 0;
+}
+
+.section-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:15px;
+}
+
+.section-head h2 {
+  margin:0;
+  font-size:19px;
+  font-weight:850;
+  letter-spacing:-.4px;
+}
+
+.link-btn {
+  border:0;
+  background:rgba(255,255,255,.65);
+  padding:8px 13px;
+  border-radius:20px;
+  color:#66717e;
+  font-size:12px;
+  font-weight:700;
+}
+
+/* RECENT SEARCHES */
+
+.recent-item {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:14px;
+  margin-bottom:10px;
+  border-radius:18px;
+  background:rgba(255,255,255,.58);
+  border:1px solid rgba(255,255,255,.8);
+  backdrop-filter:blur(15px);
+  box-shadow:0 5px 15px rgba(0,0,0,.035);
+  cursor:pointer;
+}
+
+.recent-ico {
+  width:43px;
+  height:43px;
+  border-radius:15px;
+  background:#fff2b9;
+  display:grid;
+  place-items:center;
+  flex:none;
+}
+
+.recent-text {
+  flex:1;
+  min-width:0;
+}
+
+.recent-text b {
+  display:block;
+  font-size:13px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.recent-text small {
+  color:var(--muted);
+  font-size:11px;
+  display:block;
+  margin-top:5px;
+}
+
+.recent-del {
+  border:0;
+  background:transparent;
+  color:#9aa2ac;
+  font-size:21px;
+  padding:4px 8px;
+}
+
+.empty {
+  text-align:center;
+  color:var(--muted);
+  padding:35px 10px;
+  font-size:13px;
+  line-height:1.7;
+}
+
+/* LIVE BUS RESULTS */
+
+.sub-title {
+  font-size:16px;
+  font-weight:850;
+  margin:20px 0 13px;
+  display:flex;
+  align-items:center;
+  gap:9px;
+}
+
+.live-dot {
+  display:inline-block;
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:#19b47e;
+  box-shadow:0 0 0 4px rgba(25,180,126,.13);
+}
+
+.bus-card {
+  position:relative;
+  display:flex;
+  align-items:stretch;
+  gap:10px;
+  padding:12px;
+  margin-bottom:13px;
+  border-radius:19px;
+  background:rgba(255,255,255,.72);
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 8px 22px rgba(35,47,65,.07);
+  cursor:pointer;
+  transition:transform .18s;
+}
+
+.bus-card:active {
+  transform:scale(.985);
+}
+
+.bus-card .tag {
+  min-width:52px;
+  height:34px;
+  padding:8px 5px;
+  text-align:center;
+  border-radius:10px;
+  background:#fff1ad;
+  color:#4b3d09;
+  font-size:12px;
+  font-weight:850;
+  align-self:flex-start;
+}
+
+.bus-main {
+  flex:1;
+  min-width:0;
+  font-size:14px;
+  padding-top:2px;
+}
+
+.bus-main>b {
+  font-size:15px;
+  font-weight:850;
+  overflow-wrap:anywhere;
+}
+
+.bus-main small {
+  display:block;
+  color:#7c8793;
+  font-size:11px;
+  line-height:1.55;
+  margin-top:6px;
+}
+
+.badge {
+  display:inline-block;
+  font-size:9px;
+  font-weight:800;
+  padding:3px 7px;
+  border-radius:7px;
+  background:#e4f8ef;
+  color:#12805a;
+  margin-left:3px;
+}
+
+.go {
+  color:#a4acb6;
+  font-size:23px;
+  align-self:center;
+}
+
+/* MAP BUTTON */
+
+.all-map-btn {
+  width:100%;
+  padding:14px;
+  border:0;
+  border-radius:15px;
+  background:#252f3e;
+  color:#fff;
+  font-size:14px;
+  font-weight:800;
+  cursor:pointer;
+  margin-bottom:12px;
+  box-shadow:0 6px 15px rgba(30,40,55,.14);
+}
+
+/* JOURNEY OPTIONS */
+
+.result {
+  border:1px solid rgba(255,255,255,.95);
+  border-radius:19px;
+  padding:15px;
+  margin-bottom:12px;
+  background:rgba(255,255,255,.72);
+  backdrop-filter:blur(18px);
+  box-shadow:0 7px 20px rgba(0,0,0,.045);
+}
+
+.result-head {
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  font-weight:850;
+  font-size:13px;
+  margin-bottom:10px;
+}
+
+.leg {
+  display:flex;
+  gap:10px;
+  align-items:flex-start;
+  padding:8px 0;
+  font-size:13px;
+  border-top:1px solid rgba(0,0,0,.045);
+}
+
+.tag {
+  min-width:54px;
+  text-align:center;
+  padding:5px 8px;
+  border-radius:8px;
+  background:#f3d65d;
+  color:#40360c;
+  font-weight:850;
+  font-size:11px;
+}
+
+.tag.walk {
+  background:#e7ebef;
+  color:#596473;
+}
+
+.leg small {
+  color:var(--muted);
+}
+
+.note {
+  font-size:12px;
+  color:var(--muted);
+  padding:8px 2px;
+  line-height:1.6;
+}
+
+.error {
+  color:#a72e2e;
+  background:rgba(255,235,235,.9);
+  border:1px solid #ffd7d7;
+  padding:13px;
+  border-radius:13px;
+  font-size:13px;
+  line-height:1.6;
+}
+
+/* DRAWER */
+
+.overlay {
+  position:fixed;
+  inset:0;
+  background:rgba(20,30,45,.35);
+  backdrop-filter:blur(4px);
+  display:none;
+  z-index:40;
+}
+
+.drawer {
+  position:fixed;
+  top:0;
+  right:0;
+  bottom:0;
+  width:275px;
+  background:rgba(248,250,252,.96);
+  backdrop-filter:blur(25px);
+  z-index:50;
+  transform:translateX(100%);
+  transition:transform .25s ease;
+  padding:28px 20px;
+  box-shadow:-8px 0 30px rgba(0,0,0,.12);
+}
+
+.drawer.open {
+  transform:translateX(0);
+}
+
+.drawer h3 {
+  margin:0 0 20px;
+  font-size:21px;
+}
+
+.drawer a {
+  display:block;
+  padding:15px 12px;
+  color:var(--text);
+  text-decoration:none;
+  border-radius:13px;
+  margin-bottom:5px;
+  font-size:14px;
+  font-weight:700;
+}
+
+.drawer a:hover {
+  background:#fff1b9;
+}
+
+/* BOTTOM NAVIGATION */
+
+.bottom-nav {
+  position:fixed;
+  bottom:0;
+  left:50%;
+  transform:translateX(-50%);
+  width:100%;
+  max-width:520px;
+  background:rgba(255,255,255,.78);
+  backdrop-filter:blur(24px);
+  -webkit-backdrop-filter:blur(24px);
+  border-top:1px solid rgba(255,255,255,.9);
+  display:flex;
+  z-index:30;
+  padding:8px 0 env(safe-area-inset-bottom,0px);
+}
+
+.nav-item {
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:5px;
+  padding:8px 0 10px;
+  text-decoration:none;
+  color:#87919c;
+  font-size:11px;
+  font-weight:650;
+  position:relative;
+}
+
+.nav-item.active {
+  color:#272b31;
+}
+
+.nav-item.active svg {
+  background:#f7dc70;
+  border-radius:13px;
+  padding:5px;
+  box-sizing:content-box;
+}
+
+/* DESKTOP */
+
+@media(min-width:700px) {
+  .app {
+    margin:22px auto;
+    min-height:calc(100vh - 44px);
+    border-radius:28px;
+    background:rgba(255,255,255,.25);
+    box-shadow:0 15px 60px rgba(30,40,55,.12);
+  }
+
+  .bottom-nav {
+    bottom:22px;
+    border-radius:0 0 28px 28px;
+  }
+
+  .hero {
+    border-radius:28px 28px 0 0;
+  }
+}
+</style>
 </head>
 
 <body>
-  <div class="app">
+<div class="app">
 
-    <header class="hero">
-      <div class="topbar">
-        <a class="brand" href="index.html">
-          <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
-            <path d="M2 11 22 2l-5 20-4.5-7.5L2 11Z" fill="#3b82f6"/>
-            <path d="M22 2 12.5 14.5 17 22 22 2Z" fill="#12b886"/>
-          </svg>
-          <span>VRS ROUTE GUIDER</span>
-        </a>
-        <button class="menu-btn" id="menuBtn" aria-label="Open menu">
-          <svg width="24" height="24" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-        </button>
-      </div>
-      <h1>Your Journey, Guided Smarter</h1>
-      <p>Where are you heading today?</p>
-    </header>
+<header class="hero">
+  <div class="topbar">
+    <a class="brand" href="index.html">
+      <svg width="35" height="35" viewBox="0 0 24 24" fill="none">
+        <path d="M2 11 22 2l-5 20-4.5-7.5L2 11Z" fill="#e6c43e"/>
+        <path d="M22 2 12.5 14.5 17 22 22 2Z" fill="#16a779"/>
+      </svg>
+      <span>VRS ROUTE GUIDER</span>
+    </a>
 
-    <section class="card">
-      <div class="fields">
-        <div class="rail"></div>
-        <span class="dot start"></span>
-        <svg class="pin-dest" width="18" height="24" viewBox="0 0 24 24" fill="#e5383b">
-          <path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5Z"/>
-        </svg>
-
-        <div class="field">
-          <label for="from">Start Location</label>
-          <div class="input-wrap">
-            <svg class="lead" width="18" height="22" viewBox="0 0 24 24" fill="#12b886">
-              <path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5Z"/>
-            </svg>
-            <input id="from" type="text" placeholder="Enter starting point..." autocomplete="off">
-            <button class="locate-btn" id="locateBtn" aria-label="Use my location" type="button">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1b2a41" stroke-width="2">
-                <circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8.5"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/>
-              </svg>
-            </button>
-          </div>
-          <div class="suggest" id="sg-from"></div>
-        </div>
-
-        <div class="field">
-          <label for="to">Destination</label>
-          <div class="input-wrap">
-            <svg class="lead" width="18" height="22" viewBox="0 0 24 24" fill="#e5383b">
-              <path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5Z"/>
-            </svg>
-            <input id="to" type="text" placeholder="Where to? Enter destination..." autocomplete="off">
-          </div>
-          <div class="suggest" id="sg-to"></div>
-        </div>
-
-        <button class="swap-btn" id="swapBtn" aria-label="Swap" type="button">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1b2a41" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/>
-          </svg>
-        </button>
-      </div>
-
-      <button class="find-btn" id="findBtn" type="button">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M6 16.5c0-6 12-3 12-9"/>
-        </svg>
-        Find Best Route
-      </button>
-    </section>
-
-    <section class="section" id="resultsSection" style="display:none">
-      <div class="section-head">
-        <h2>Buses for your journey</h2>
-        <button class="link-btn" id="closeResults">Close</button>
-      </div>
-      <div id="live"></div>
-      <div id="results"></div>
-    </section>
-
-    <section class="section" id="recentSection">
-      <div class="section-head">
-        <h2>Recent Searches</h2>
-        <button class="link-btn" id="clearRecent">Clear all</button>
-      </div>
-      <div id="recentList"></div>
-    </section>
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#26313d" stroke-width="2" stroke-linecap="round">
+        <path d="M4 7h16M4 12h16M4 17h16"/>
+      </svg>
+    </button>
   </div>
 
-  <div class="overlay" id="overlay"></div>
-  <nav class="drawer" id="drawer">
-    <h3>Menu</h3>
-    <a href="index.html">Home</a>
-    <a href="map.html">Maps</a>
-    <a href="setting.html">Settings</a>
-  </nav>
+  <h1>Your journey,<br>made simpler.</h1>
+  <p>Find buses. Explore routes. Travel smarter.</p>
+</header>
 
-  <nav class="bottom-nav">
-    <a class="nav-item active" href="index.html">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3L12 3Z"/></svg>
-      Home
-    </a>
-    <a class="nav-item" href="map.html">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2ZM9 4v14M15 6v14"/></svg>
-      Maps
-    </a>
-    <a class="nav-item" href="setting.html">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-        <circle cx="12" cy="12" r="3"/>
-        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>
+<section class="card glass">
+
+  <div class="search-heading">
+    <b>Plan your journey</b>
+    <small>Find your bus</small>
+  </div>
+
+  <div class="fields">
+    <div class="rail"></div>
+    <span class="dot start"></span>
+
+    <svg class="pin-dest" width="19" height="23" viewBox="0 0 24 24" fill="#e6bd26">
+      <path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5Z"/>
+    </svg>
+
+    <div class="field">
+      <label for="from">Starting point</label>
+      <div class="input-wrap">
+        <svg class="lead" width="18" height="20" viewBox="0 0 24 24" fill="#16a779">
+          <path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Z"/>
+        </svg>
+        <input id="from" type="text" placeholder="Choose starting location..." autocomplete="off">
+        <button class="locate-btn" id="locateBtn" aria-label="Use my location" type="button">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#495564" stroke-width="2">
+            <circle cx="12" cy="12" r="4"/>
+            <circle cx="12" cy="12" r="8.5"/>
+            <path d="M12 1v3M12 20v3M1 12h3M20 12h3"/>
+          </svg>
+        </button>
+      </div>
+      <div class="suggest" id="sg-from"></div>
+    </div>
+
+    <div class="field">
+      <label for="to">Destination</label>
+      <div class="input-wrap">
+        <svg class="lead" width="18" height="20" viewBox="0 0 24 24" fill="#e6bd26">
+          <path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Z"/>
+        </svg>
+        <input id="to" type="text" placeholder="Where do you want to go?" autocomplete="off">
+      </div>
+      <div class="suggest" id="sg-to"></div>
+    </div>
+
+    <button class="swap-btn" id="swapBtn" aria-label="Swap locations" type="button">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#495564" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/>
       </svg>
-      Settings
-    </a>
-  </nav>
+    </button>
+  </div>
 
-  <script type="module">
-    import { API, esc, getJSON, loadVehInfo, getVehInfo, routeOf, getTripBuses, proxyReady } from "./common.js";
+  <button class="find-btn" id="findBtn" type="button">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#29250e" stroke-width="2" stroke-linecap="round">
+      <circle cx="6" cy="19" r="2.5"/>
+      <circle cx="18" cy="5" r="2.5"/>
+      <path d="M6 16.5c0-6 12-3 12-9"/>
+    </svg>
+    Search buses
+  </button>
+</section>
 
-    const RECENT_KEY = "vrs_recent";
-    const MAX_RECENT = 8;
-    const $ = (id) => document.getElementById(id);
-    const fromEl = $("from"), toEl = $("to");
+<section class="section" id="resultsSection" style="display:none">
+  <div class="section-head">
+    <h2>Available buses</h2>
+    <button class="link-btn" id="closeResults">Close</button>
+  </div>
+  <div id="live"></div>
+  <div id="results"></div>
+</section>
 
-    const valueOf = (el) => el.dataset.value || el.value.trim();
-    function setField(el, label, value) { el.value = label; el.dataset.value = value || label; }
-    [fromEl, toEl].forEach(el => el.addEventListener("input", () => { delete el.dataset.value; }));
+<section class="section" id="recentSection">
+  <div class="section-head">
+    <h2>Recent searches</h2>
+    <button class="link-btn" id="clearRecent">Clear all</button>
+  </div>
+  <div id="recentList"></div>
+</section>
 
-    /* ---------- Drawer ---------- */
-    $("menuBtn").onclick = () => { $("drawer").classList.add("open"); $("overlay").style.display = "block"; };
-    $("overlay").onclick = () => { $("drawer").classList.remove("open"); $("overlay").style.display = "none"; };
+</div>
 
-    /* ---------- Swap & my location ---------- */
-    $("swapBtn").onclick = () => {
-      const a = { label: fromEl.value, value: fromEl.dataset.value };
-      const b = { label: toEl.value, value: toEl.dataset.value };
-      fromEl.value = b.label; toEl.value = a.label;
-      b.value ? fromEl.dataset.value = b.value : delete fromEl.dataset.value;
-      a.value ? toEl.dataset.value = a.value : delete toEl.dataset.value;
-    };
+<div class="overlay" id="overlay"></div>
 
-    $("locateBtn").onclick = () => {
-      if (!navigator.geolocation) return alert("Location is not supported on this device.");
-      fromEl.value = "Finding your location...";
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const { latitude, longitude } = pos.coords;
-          setField(fromEl, "My current location", `${latitude.toFixed(5)},${longitude.toFixed(5)}`);
-        },
-        () => { fromEl.value = ""; alert("Could not get your location. Please allow location access."); },
-        { enableHighAccuracy: true, timeout: 10000 }
-      );
-    };
+<nav class="drawer" id="drawer">
+  <h3>VRS ROUTE GUIDER</h3>
+  <a href="index.html">⌂ &nbsp; Home</a>
+  <a href="map.html">⌖ &nbsp; Maps</a>
+  <a href="setting.html">⚙ &nbsp; Settings</a>
+</nav>
 
-    /* ---------- Stop name suggestions ---------- */
-    function extractNames(data) {
-      const out = [];
-      (function walk(n) {
-        if (Array.isArray(n)) return n.forEach(walk);
-        if (n && typeof n === "object") {
-          const name = n.name || n.stop_name || n.title;
-          if (typeof name === "string") out.push(name);
-          else Object.values(n).forEach(walk);
-        }
-      })(data);
-      return [...new Set(out)].slice(0, 8);
+<nav class="bottom-nav">
+  <a class="nav-item active" href="index.html">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3L12 3Z"/>
+    </svg>
+    Home
+  </a>
+
+  <a class="nav-item" href="map.html">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2ZM9 4v14M15 6v14"/>
+    </svg>
+    Maps
+  </a>
+
+  <a class="nav-item" href="setting.html">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>
+    </svg>
+    Settings
+  </a>
+</nav>
+
+<script type="module">
+import { API, esc, getJSON, loadVehInfo, getVehInfo, routeOf, getTripBuses, proxyReady } from "./common.js";
+
+const RECENT_KEY = "vrs_recent";
+const MAX_RECENT = 8;
+const $ = (id) => document.getElementById(id);
+const fromEl = $("from"), toEl = $("to");
+
+const valueOf = (el) => el.dataset.value || el.value.trim();
+function setField(el, label, value) {
+  el.value = label;
+  el.dataset.value = value || label;
+}
+[fromEl, toEl].forEach(el => el.addEventListener("input", () => {
+  delete el.dataset.value;
+}));
+
+/* Drawer */
+$("menuBtn").onclick = () => {
+  $("drawer").classList.add("open");
+  $("overlay").style.display = "block";
+};
+$("overlay").onclick = () => {
+  $("drawer").classList.remove("open");
+  $("overlay").style.display = "none";
+};
+
+/* Swap and location */
+$("swapBtn").onclick = () => {
+  const a = { label: fromEl.value, value: fromEl.dataset.value };
+  const b = { label: toEl.value, value: toEl.dataset.value };
+
+  fromEl.value = b.label;
+  toEl.value = a.label;
+
+  b.value ? fromEl.dataset.value = b.value : delete fromEl.dataset.value;
+  a.value ? toEl.dataset.value = a.value : delete toEl.dataset.value;
+};
+
+$("locateBtn").onclick = () => {
+  if (!navigator.geolocation) {
+    return alert("Location is not supported on this device.");
+  }
+
+  fromEl.value = "Finding your location...";
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const { latitude, longitude } = pos.coords;
+      setField(fromEl, "My current location",
+        `${latitude.toFixed(5)},${longitude.toFixed(5)}`);
+    },
+    () => {
+      fromEl.value = "";
+      alert("Could not get your location. Please allow location access.");
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+};
+
+/* Stop name suggestions */
+function extractNames(data) {
+  const out = [];
+
+  (function walk(n) {
+    if (Array.isArray(n)) return n.forEach(walk);
+
+    if (n && typeof n === "object") {
+      const name = n.name || n.stop_name || n.title;
+      if (typeof name === "string") out.push(name);
+      else Object.values(n).forEach(walk);
+    }
+  })(data);
+
+  return [...new Set(out)].slice(0, 8);
+}
+
+function attachSuggest(input, box) {
+  let timer;
+
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+
+    if (q.length < 2) {
+      box.style.display = "none";
+      return;
     }
 
-    function attachSuggest(input, box) {
-      let timer;
-      input.addEventListener("input", () => {
-        clearTimeout(timer);
-        const q = input.value.trim();
-        if (q.length < 2) { box.style.display = "none"; return; }
-        timer = setTimeout(async () => {
-          try {
-            const names = extractNames(await getJSON(`${API}/stops?system=bengaluru&q=${encodeURIComponent(q)}&limit=8`));
-            if (!names.length) { box.style.display = "none"; return; }
-            box.innerHTML = names.map(n => `<div>${esc(n)}</div>`).join("");
-            box.style.display = "block";
-            [...box.children].forEach(div => div.onclick = () => { setField(input, div.textContent); box.style.display = "none"; });
-          } catch { box.style.display = "none"; }
-        }, 300);
-      });
-      document.addEventListener("click", (e) => {
-        if (!box.contains(e.target) && e.target !== input) box.style.display = "none";
-      });
-    }
-    attachSuggest(fromEl, $("sg-from"));
-    attachSuggest(toEl, $("sg-to"));
-
-    /* ---------- Recent searches ---------- */
-    const loadRecent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch { return []; } };
-    const saveRecent = (list) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch {} };
-
-    function addRecent(item) {
-      const list = loadRecent().filter(r => !(r.fromValue === item.fromValue && r.toValue === item.toValue));
-      list.unshift(item);
-      saveRecent(list.slice(0, MAX_RECENT));
-      renderRecent();
-    }
-
-    function renderRecent() {
-      const list = loadRecent();
-      const box = $("recentList");
-      $("clearRecent").style.display = list.length ? "" : "none";
-      if (!list.length) {
-        box.innerHTML = `<div class="empty">No recent searches yet.<br>Your journeys will appear here.</div>`;
-        return;
-      }
-      box.innerHTML = list.map((r, i) => `
-        <div class="recent-item" data-i="${i}">
-          <div class="recent-ico">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563ff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          </div>
-          <div class="recent-text">
-            <b>${esc(r.fromLabel)} → ${esc(r.toLabel)}</b>
-            <small>${esc(new Date(r.time).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }))}</small>
-          </div>
-          <button class="recent-del" data-del="${i}" aria-label="Remove">×</button>
-        </div>`).join("");
-
-      box.querySelectorAll(".recent-item").forEach(row => {
-        row.onclick = (e) => {
-          const i = +row.dataset.i;
-          if (e.target.dataset.del !== undefined) {
-            const l = loadRecent(); l.splice(i, 1); saveRecent(l); renderRecent();
-            return;
-          }
-          const r = loadRecent()[i];
-          setField(fromEl, r.fromLabel, r.fromValue);
-          setField(toEl, r.toLabel, r.toValue);
-          findRoute();
-        };
-      });
-    }
-    $("clearRecent").onclick = () => { saveRecent([]); renderRecent(); };
-
-    /* ---------- Map link ---------- */
-    function mapLink(trip, bus) {
-      const p = new URLSearchParams({ from: trip.fromVal, to: trip.toVal, fl: trip.fromLabel, tl: trip.toLabel });
-      if (bus) p.set("bus", bus);
-      return "map.html?" + p.toString();
-    }
-
-    /* ---------- Live buses that really take you there ---------- */
-    function renderLive(trip, t) {
-      const vi = getVehInfo();
-      const items = t.buses.slice(0, 20);
-
-      if (!items.length) {
-        $("live").innerHTML = proxyReady()
-          ? `<div class="note">No live bus is coming on this route right now. Buses going the opposite way, or that already passed your stop, are hidden.</div>`
-          : `<div class="error">Live bus data is blocked by the browser. Set <b>CORS_PROXY</b> in <b>common.js</b> to your Cloudflare worker address.</div>`;
-        return;
-      }
-
-      $("live").innerHTML =
-        `<button class="all-map-btn" id="allOnMap">Show all ${items.length} buses on map</button>` +
-        (t.checked ? "" : `<div class="note">Route check was not possible, so these are the buses the planner listed.</div>`) +
-        `<div class="sub-title"><span class="live-dot"></span>Live buses on this route</div>` +
-        items.map(x => {
-          const info = vi.get(x.reg) || {};
-          const route = x.route || routeOf(info) || "Bus";
-          const kmh = x.speed ? Math.round(x.speed * 3.6) : 0;
-          return `<div class="bus-card" data-reg="${esc(x.reg)}">
-            <span class="tag">${esc(route)}</span>
-            <div class="bus-main">
-              <b>${esc(x.reg)}</b>
-              ${info.ac ? '<span class="badge">AC</span>' : ""}
-              ${info.electric ? '<span class="badge">EV</span>' : ""}
-              <small>
-                ${x.boardStop ? "Board at " + esc(x.boardStop) : ""}${x.dist != null ? " · " + (x.dist / 1000).toFixed(1) + " km away" : ""}
-                ${x.alightStop ? "<br>Get down at " + esc(x.alightStop) : ""}
-                ${kmh ? " · " + kmh + " km/h" : ""}
-              </small>
-            </div>
-            <span class="go">›</span>
-          </div>`;
-        }).join("");
-
-      $("allOnMap").onclick = () => { location.href = mapLink(trip); };
-      document.querySelectorAll(".bus-card").forEach(c =>
-        c.onclick = () => { location.href = mapLink(trip, c.dataset.reg); });
-    }
-
-    /* ---------- Journey options (planner) ---------- */
-    const nm = (x) => typeof x === "string" ? x : (x?.name || x?.stop_name || "");
-    const pick = (o, keys) => { for (const k of keys) if (o && o[k] != null && o[k] !== "") return o[k]; };
-
-    function pickOptions(d) {
-      if (Array.isArray(d)) return d;
-      for (const k of ["journeys", "options", "itineraries", "plans", "results", "routes"])
-        if (Array.isArray(d?.[k])) return d[k];
-      return Object.values(d || {}).find(v => Array.isArray(v) && v.length && typeof v[0] === "object") || [];
-    }
-
-    function renderOption(opt) {
-      const dur = pick(opt, ["duration_min", "total_min", "minutes", "duration", "total_minutes"]);
-      const dep = pick(opt, ["depart", "departure", "dep", "start", "departs"]);
-      const arr = pick(opt, ["arrive", "arrival", "arr", "end", "arrives"]);
-      const legs = pick(opt, ["legs", "steps", "segments"]) || [];
-
-      const legsHtml = Array.isArray(legs) ? legs.map(l => {
-        const route = pick(l, ["route", "route_no", "route_name", "route_short_name", "line", "bus", "number"]);
-        const mode = String(pick(l, ["mode", "type"]) || "").toLowerCase();
-        const isWalk = mode.includes("walk") || (!route && !mode.includes("bus"));
-        const a = nm(pick(l, ["from", "from_stop", "board", "board_stop", "origin"]));
-        const b = nm(pick(l, ["to", "to_stop", "alight", "alight_stop", "destination"]));
-        const mins = pick(l, ["minutes", "duration_min", "min", "duration"]);
-        return `<div class="leg">
-          <span class="tag ${isWalk ? "walk" : ""}">${isWalk ? "Walk" : esc(typeof route === "object" ? nm(route) : route)}</span>
-          <div>${esc(a)}${a && b ? " → " : ""}${esc(b)}${mins ? `<br><small>${esc(mins)} min</small>` : ""}</div>
-        </div>`;
-      }).join("") : "";
-
-      return `<div class="result">
-        <div class="result-head">
-          <span>${dur ? esc(dur) + " min" : "Journey option"}</span>
-          <span>${esc(dep || "")}${dep && arr ? " → " : ""}${esc(arr || "")}</span>
-        </div>
-        ${legsHtml || `<div class="note">${esc(JSON.stringify(opt).slice(0, 300))}</div>`}
-      </div>`;
-    }
-
-    /* ---------- Find buses ---------- */
-    async function findRoute() {
-      const fromLabel = fromEl.value.trim(), toLabel = toEl.value.trim();
-      const fromVal = valueOf(fromEl), toVal = valueOf(toEl);
-      if (!fromLabel || !toLabel) { alert("Please enter both start and destination."); return; }
-
-      const trip = { fromLabel, toLabel, fromVal, toVal };
-      const btn = $("findBtn");
-      btn.disabled = true;
-      $("resultsSection").style.display = "block";
-      $("live").innerHTML = `<div class="note">Checking which live buses take you from ${esc(fromLabel)} to ${esc(toLabel)}...</div>`;
-      $("results").innerHTML = "";
-      $("recentSection").style.display = "none";
-
-      addRecent({ fromLabel, toLabel, fromValue: fromVal, toValue: toVal, time: Date.now() });
-
+    timer = setTimeout(async () => {
       try {
-        const t = await getTripBuses(fromVal, toVal);
-        await loadVehInfo();
-        renderLive(trip, t);
+        const names = extractNames(
+          await getJSON(`${API}/stops?system=bengaluru&q=${encodeURIComponent(q)}&limit=8`)
+        );
 
-        const options = t.plan && !t.plan.error ? pickOptions(t.plan) : [];
-        $("results").innerHTML = options.length
-          ? `<div class="sub-title">Journey options</div>` + options.map(renderOption).join("")
-          : "";
-      } catch (err) {
-        console.error(err);
-        $("live").innerHTML = `<div class="error">Network error. Please try again.</div>`;
+        if (!names.length) {
+          box.style.display = "none";
+          return;
+        }
+
+        box.innerHTML = names.map(n => `<div>${esc(n)}</div>`).join("");
+        box.style.display = "block";
+
+        [...box.children].forEach(div => {
+          div.onclick = () => {
+            setField(input, div.textContent);
+            box.style.display = "none";
+          };
+        });
+      } catch {
+        box.style.display = "none";
       }
-      btn.disabled = false;
+    }, 300);
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!box.contains(e.target) && e.target !== input) {
+      box.style.display = "none";
     }
+  });
+}
 
-    $("findBtn").onclick = findRoute;
-    [fromEl, toEl].forEach(el => el.addEventListener("keydown", (e) => { if (e.key === "Enter") findRoute(); }));
+attachSuggest(fromEl, $("sg-from"));
+attachSuggest(toEl, $("sg-to"));
 
-    $("closeResults").onclick = () => {
-      $("resultsSection").style.display = "none";
-      $("recentSection").style.display = "block";
+/* Recent searches */
+const loadRecent = () => {
+  try {
+    return JSON.parse(localStorage.getItem(RECENT_KEY)) || [];
+  } catch {
+    return [];
+  }
+};
+
+const saveRecent = (list) => {
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+  } catch {}
+};
+
+function addRecent(item) {
+  const list = loadRecent().filter(r =>
+    !(r.fromValue === item.fromValue && r.toValue === item.toValue)
+  );
+
+  list.unshift(item);
+  saveRecent(list.slice(0, MAX_RECENT));
+  renderRecent();
+}
+
+function renderRecent() {
+  const list = loadRecent();
+  const box = $("recentList");
+
+  $("clearRecent").style.display = list.length ? "" : "none";
+
+  if (!list.length) {
+    box.innerHTML = `<div class="empty">No recent searches yet.<br>Your journeys will appear here.</div>`;
+    return;
+  }
+
+  box.innerHTML = list.map((r, i) => `
+    <div class="recent-item" data-i="${i}">
+      <div class="recent-ico">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8b7215" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 7v5l3 2"/>
+        </svg>
+      </div>
+      <div class="recent-text">
+        <b>${esc(r.fromLabel)} → ${esc(r.toLabel)}</b>
+        <small>${esc(new Date(r.time).toLocaleString([], { dateStyle:"medium", timeStyle:"short" }))}</small>
+      </div>
+      <button class="recent-del" data-del="${i}" aria-label="Remove">×</button>
+    </div>
+  `).join("");
+
+  box.querySelectorAll(".recent-item").forEach(row => {
+    row.onclick = (e) => {
+      const i = +row.dataset.i;
+
+      if (e.target.dataset.del !== undefined) {
+        const l = loadRecent();
+        l.splice(i, 1);
+        saveRecent(l);
+        renderRecent();
+        return;
+      }
+
+      const r = loadRecent()[i];
+      setField(fromEl, r.fromLabel, r.fromValue);
+      setField(toEl, r.toLabel, r.toValue);
+      findRoute();
     };
+  });
+}
 
-    renderRecent();
-  </script>
+$("clearRecent").onclick = () => {
+  saveRecent([]);
+  renderRecent();
+};
+
+/* Map link */
+function mapLink(trip, bus) {
+  const p = new URLSearchParams({
+    from:trip.fromVal,
+    to:trip.toVal,
+    fl:trip.fromLabel,
+    tl:trip.toLabel
+  });
+
+  if (bus) p.set("bus", bus);
+  return "map.html?" + p.toString();
+}
+
+/* Live buses */
+function renderLive(trip, t) {
+  const vi = getVehInfo();
+  const items = t.buses.slice(0, 20);
+
+  if (!items.length) {
+    $("live").innerHTML = proxyReady()
+      ? `<div class="note">No live bus is coming on this route right now. Buses going the opposite way, or that already passed your stop, are hidden.</div>`
+      : `<div class="error">Live bus data is blocked by the browser. Set <b>CORS_PROXY</b> in <b>common.js</b> to your Cloudflare worker address.</div>`;
+    return;
+  }
+
+  $("live").innerHTML =
+    `<button class="all-map-btn" id="allOnMap">Show all ${items.length} buses on map</button>` +
+    (t.checked ? "" : `<div class="note">Route check was not possible, so these are the buses the planner listed.</div>`) +
+    `<div class="sub-title"><span class="live-dot"></span>Live buses on this route</div>` +
+
+    items.map(x => {
+      const info = vi.get(x.reg) || {};
+      const route = x.route || routeOf(info) || "Bus";
+      const kmh = x.speed ? Math.round(x.speed * 3.6) : 0;
+
+      return `
+        <div class="bus-card" data-reg="${esc(x.reg)}">
+          <span class="tag">${esc(route)}</span>
+          <div class="bus-main">
+            <b>${esc(x.reg)}</b>
+            ${info.ac ? '<span class="badge">AC</span>' : ""}
+            ${info.electric ? '<span class="badge">EV</span>' : ""}
+            <small>
+              ${x.boardStop ? "Board at " + esc(x.boardStop) : ""}
+              ${x.dist != null ? " · " + (x.dist / 1000).toFixed(1) + " km away" : ""}
+              ${x.alightStop ? "<br>Get down at " + esc(x.alightStop) : ""}
+              ${kmh ? " · " + kmh + " km/h" : ""}
+            </small>
+          </div>
+          <span class="go">›</span>
+        </div>
+      `;
+    }).join("");
+
+  $("allOnMap").onclick = () => {
+    location.href = mapLink(trip);
+  };
+
+  document.querySelectorAll(".bus-card").forEach(c => {
+    c.onclick = () => {
+      location.href = mapLink(trip, c.dataset.reg);
+    };
+  });
+}
+
+/* Journey options */
+const nm = (x) => typeof x === "string" ? x : (x?.name || x?.stop_name || "");
+const pick = (o, keys) => {
+  for (const k of keys) {
+    if (o && o[k] != null && o[k] !== "") return o[k];
+  }
+};
+
+function pickOptions(d) {
+  if (Array.isArray(d)) return d;
+
+  for (const k of ["journeys","options","itineraries","plans","results","routes"]) {
+    if (Array.isArray(d?.[k])) return d[k];
+  }
+
+  return Object.values(d || {}).find(v =>
+    Array.isArray(v) && v.length && typeof v[0] === "object"
+  ) || [];
+}
+
+function renderOption(opt) {
+  const dur = pick(opt, ["duration_min","total_min","minutes","duration","total_minutes"]);
+  const dep = pick(opt, ["depart","departure","dep","start","departs"]);
+  const arr = pick(opt, ["arrive","arrival","arr","end","arrives"]);
+  const legs = pick(opt, ["legs","steps","segments"]) || [];
+
+  const legsHtml = Array.isArray(legs) ? legs.map(l => {
+    const route = pick(l, ["route","route_no","route_name","route_short_name","line","bus","number"]);
+    const mode = String(pick(l, ["mode","type"]) || "").toLowerCase();
+    const isWalk = mode.includes("walk") || (!route && !mode.includes("bus"));
+    const a = nm(pick(l, ["from","from_stop","board","board_stop","origin"]));
+    const b = nm(pick(l, ["to","to_stop","alight","alight_stop","destination"]));
+    const mins = pick(l, ["minutes","duration_min","min","duration"]);
+
+    return `
+      <div class="leg">
+        <span class="tag ${isWalk ? "walk" : ""}">
+          ${isWalk ? "Walk" : esc(typeof route === "object" ? nm(route) : route)}
+        </span>
+        <div>
+          ${esc(a)}${a && b ? " → " : ""}${esc(b)}
+          ${mins ? `<br><small>${esc(mins)} min</small>` : ""}
+        </div>
+      </div>
+    `;
+  }).join("") : "";
+
+  return `
+    <div class="result">
+      <div class="result-head">
+        <span>${dur ? esc(dur) + " min" : "Journey option"}</span>
+        <span>${esc(dep || "")}${dep && arr ? " → " : ""}${esc(arr || "")}</span>
+      </div>
+      ${legsHtml || `<div class="note">${esc(JSON.stringify(opt).slice(0,300))}</div>`}
+    </div>
+  `;
+}
+
+/* Find buses */
+async function findRoute() {
+  const fromLabel = fromEl.value.trim();
+  const toLabel = toEl.value.trim();
+  const fromVal = valueOf(fromEl);
+  const toVal = valueOf(toEl);
+
+  if (!fromLabel || !toLabel) {
+    alert("Please enter both start and destination.");
+    return;
+  }
+
+  const trip = { fromLabel,toLabel,fromVal,toVal };
+  const btn = $("findBtn");
+
+  btn.disabled = true;
+  $("resultsSection").style.display = "block";
+  $("live").innerHTML =
+    `<div class="note">Checking which live buses take you from ${esc(fromLabel)} to ${esc(toLabel)}...</div>`;
+  $("results").innerHTML = "";
+  $("recentSection").style.display = "none";
+
+  addRecent({
+    fromLabel,
+    toLabel,
+    fromValue:fromVal,
+    toValue:toVal,
+    time:Date.now()
+  });
+
+  try {
+    const t = await getTripBuses(fromVal, toVal);
+    await loadVehInfo();
+    renderLive(trip, t);
+
+    const options = t.plan && !t.plan.error ? pickOptions(t.plan) : [];
+
+    $("results").innerHTML = options.length
+      ? `<div class="sub-title">Journey options</div>` + options.map(renderOption).join("")
+      : "";
+
+  } catch (err) {
+    console.error(err);
+    $("live").innerHTML = `<div class="error">Network error. Please try again.</div>`;
+  }
+
+  btn.disabled = false;
+}
+
+$("findBtn").onclick = findRoute;
+
+[fromEl,toEl].forEach(el => {
+  el.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") findRoute();
+  });
+});
+
+$("closeResults").onclick = () => {
+  $("resultsSection").style.display = "none";
+  $("recentSection").style.display = "block";
+};
+
+renderRecent();
+</script>
+
 </body>
 </html>
